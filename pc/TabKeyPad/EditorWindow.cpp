@@ -51,7 +51,7 @@ namespace
         BUTTON_KEYS = 200, BUTTON_ALTERNATE, BUTTON_TARGET, BUTTON_NO_IMAGE, BUTTON_PAGE_APP,
         COMMAND_SAVE = 300, COMMAND_CLOSE, COMMAND_UNDO, COMMAND_REDO, COMMAND_COPY, COMMAND_PASTE, COMMAND_DELETE, COMMAND_DEFAULT,
         COMMAND_ADD_PAGE, COMMAND_DELETE_PAGE, COMMAND_PAGE_LEFT, COMMAND_PAGE_RIGHT, COMMAND_SETTINGS,
-        MENU_FILE = 900, MENU_FIRST = 1000
+        MENU_FILE = 900, MENU_NEW, MENU_FIRST = 1000
     };
 
     EditorWindow* recorder = nullptr; // フック関数へ渡す手段がないため、記録中だけ使う
@@ -196,7 +196,7 @@ EditorWindow::EditorWindow(HINSTANCE instance, std::filesystem::path imageFolder
     createControls();
     applyFont();
     showProperties();
-    setHint(L"空いているマスを押すと追加、ドラッグで移動します。アプリや画像はドロップで登録できます。");
+    setHint(L"空いているマスを右クリックすると追加、ドラッグで移動します。アプリや画像はドロップで登録できます。");
 }
 
 EditorWindow::~EditorWindow()
@@ -377,10 +377,32 @@ LRESULT EditorWindow::handleCanvas(UINT message, WPARAM wParam, LPARAM lParam)
             SetCapture(canvas_);
             return 0;
         }
-        beginChange();
-        const int id = document_.add(page_, x, y);
-        endChange();
-        select(id);
+        select(0);
+        return 0;
+    }
+    case WM_RBUTTONUP:
+    {
+        int x = 0;
+        int y = 0;
+        if (drag_.id != 0 || !cellAt(point, x, y) || document_.itemAt(page_, x, y) != nullptr)
+        {
+            return 0;
+        }
+        SetFocus(canvas_);
+        select(0);
+        POINT position = point;
+        ClientToScreen(canvas_, &position);
+        const HMENU menu = CreatePopupMenu();
+        AppendMenuW(menu, MF_STRING, MENU_NEW, L"新規ボタン");
+        const int command = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, position.x, position.y, 0, window_, nullptr);
+        DestroyMenu(menu);
+        if (command == MENU_NEW)
+        {
+            beginChange();
+            const int id = document_.add(page_, x, y);
+            endChange();
+            select(id);
+        }
         return 0;
     }
     case WM_MOUSEMOVE:
