@@ -47,7 +47,7 @@ namespace
         ROW_BACK = 90,
         ROW_KIND = 100, ROW_PART, ROW_LABEL, ROW_KEYS, ROW_LONG, ROW_ALTERNATE, ROW_TARGET, ROW_SIZE, ROW_DIRECTION,
         ROW_SWAP, ROW_COLOR, ROW_IMAGE, ROW_SHOW_LABEL, ROW_ICON, ROW_DELETE,
-        ROW_PAGE_NAME, ROW_PAGE_APP, ROW_AUTO_PAGE, ROW_FIXED_ROW, ROW_DIM, ROW_OFF, ROW_VIBRATION, ROW_SOUND, ROW_ARGUMENTS, ROW_WINDOW,
+        ROW_PAGE_NAME, ROW_PAGE_APP, ROW_AUTO_PAGE, ROW_FIXED_ROW, ROW_DIM, ROW_OFF, ROW_VIBRATION, ROW_SOUND, ROW_ARGUMENTS, ROW_WINDOW, ROW_LATCH,
         BUTTON_KEYS = 200, BUTTON_ALTERNATE, BUTTON_TARGET, BUTTON_NO_IMAGE, BUTTON_PAGE_APP,
         COMMAND_SAVE = 300, COMMAND_CLOSE, COMMAND_UNDO, COMMAND_REDO, COMMAND_COPY, COMMAND_PASTE, COMMAND_DELETE, COMMAND_DEFAULT,
         COMMAND_ADD_PAGE, COMMAND_DELETE_PAGE, COMMAND_PAGE_LEFT, COMMAND_PAGE_RIGHT, COMMAND_SETTINGS,
@@ -484,6 +484,7 @@ void EditorWindow::createControls()
     makeRow(L"このページを自動で出すアプリ（;で複数）", WC_EDITW, ES_AUTOHSCROLL, ROW_PAGE_APP, L"", L"追加...", BUTTON_PAGE_APP);
     makeRow(nullptr, WC_BUTTONW, BS_AUTOCHECKBOX, ROW_AUTO_PAGE, L"使用中のアプリに合わせてページを切り替える");
     makeRow(nullptr, WC_BUTTONW, BS_AUTOCHECKBOX, ROW_FIXED_ROW, L"上1列を全ページで固定する");
+    makeRow(nullptr, WC_BUTTONW, BS_AUTOCHECKBOX, ROW_LATCH, L"Shiftなどをタップで効かせる・固定する");
     makeRow(L"使っていないときにタブレットを暗くする", WC_COMBOBOXW, COMBO, ROW_DIM);
     makeRow(L"使っていないときにタブレットの画面を消す", WC_COMBOBOXW, COMBO, ROW_OFF);
     makeRow(L"ボタンを押したときの振動", WC_COMBOBOXW, COMBO, ROW_VIBRATION);
@@ -659,7 +660,7 @@ void EditorWindow::showProperties()
     }
     else
     {
-        for (const int id : { ROW_PAGE_NAME, ROW_PAGE_APP, ROW_AUTO_PAGE, ROW_FIXED_ROW, ROW_DIM, ROW_OFF, ROW_VIBRATION, ROW_SOUND })
+        for (const int id : { ROW_PAGE_NAME, ROW_PAGE_APP, ROW_AUTO_PAGE, ROW_FIXED_ROW, ROW_LATCH, ROW_DIM, ROW_OFF, ROW_VIBRATION, ROW_SOUND })
         {
             visible[id] = true;
         }
@@ -667,6 +668,7 @@ void EditorWindow::showProperties()
         setText(ROW_PAGE_APP, document_.pages[page_].app);
         setCheck(ROW_AUTO_PAGE, document_.isAutoPage);
         setCheck(ROW_FIXED_ROW, document_.hasFixedRow);
+        setCheck(ROW_LATCH, document_.isLatchEnabled);
         showMinutes(ROW_DIM, document_.dimMinutes, L"暗くしない");
         showMinutes(ROW_OFF, document_.offMinutes, L"消さない");
         setCombo(rows_[ROW_VIBRATION].control, { L"なし", L"弱", L"標準", L"強" }, document_.vibration);
@@ -817,6 +819,11 @@ void EditorWindow::handleCommand(int id, int code)
     case ROW_AUTO_PAGE:
         beginChange();
         document_.isAutoPage = !document_.isAutoPage;
+        endChange();
+        break;
+    case ROW_LATCH:
+        beginChange();
+        document_.isLatchEnabled = !document_.isLatchEnabled;
         endChange();
         break;
     case ROW_FIXED_ROW:

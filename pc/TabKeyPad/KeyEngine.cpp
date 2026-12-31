@@ -91,7 +91,7 @@ void KeyEngine::release(int touchId, bool cancelled, int64_t now)
         {
             return;
         }
-        const bool isTap = !cancelled && !modifier.isUsed && now - touch.startedAt <= TAP_LIMIT;
+        const bool isTap = isLatchEnabled_ && !cancelled && !modifier.isUsed && now - touch.startedAt <= TAP_LIMIT;
         if (!isTap || modifier.before == Latch::Locked)
         {
             modifier.latch = Latch::Off;
@@ -149,6 +149,11 @@ void KeyEngine::releaseAll()
     {
         sender_(item->first, false);
     }
+}
+
+void KeyEngine::setLatchEnabled(bool isEnabled)
+{
+    isLatchEnabled_ = isEnabled;
 }
 
 void KeyEngine::pointerClicked()

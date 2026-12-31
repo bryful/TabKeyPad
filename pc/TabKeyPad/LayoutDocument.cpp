@@ -176,6 +176,7 @@ LayoutDocument LayoutDocument::load(const std::string& json)
     document.rows = static_cast<int>(root.GetNamedNumber(L"rows"));
     document.hasFixedRow = root.GetNamedBoolean(L"fixedRow", true);
     document.isAutoPage = root.GetNamedBoolean(L"autoPage", true);
+    document.isLatchEnabled = root.GetNamedBoolean(L"modifierLatch", true);
     document.dimMinutes = static_cast<int>(root.GetNamedNumber(L"dimMinutes", DEFAULT_DIM_MINUTES));
     document.offMinutes = static_cast<int>(root.GetNamedNumber(L"offMinutes", DEFAULT_OFF_MINUTES));
     document.vibration = static_cast<int>(root.GetNamedNumber(L"vibration", DEFAULT_VIBRATION));
@@ -194,6 +195,7 @@ std::string LayoutDocument::toJson() const
 {
     std::wstring text = L"{\n  \"version\": 1,\n  \"cell\": " + std::to_wstring(cell) + L",\n  \"columns\": " + std::to_wstring(columns)
         + L",\n  \"rows\": " + std::to_wstring(rows) + L",\n  \"fixedRow\": " + toText(hasFixedRow) + L",\n  \"autoPage\": " + toText(isAutoPage)
+        + L",\n  \"modifierLatch\": " + toText(isLatchEnabled)
         + L",\n  \"dimMinutes\": " + std::to_wstring(dimMinutes) + L",\n  \"offMinutes\": " + std::to_wstring(offMinutes)
         + L",\n  \"vibration\": " + std::to_wstring(vibration) + L",\n  \"sound\": " + std::to_wstring(sound) + L",\n  \"fixed\": [" + writeItems(fixed, L"    ") + L"\n  ],\n  \"pages\": [";
     bool isFirst = true;

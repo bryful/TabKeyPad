@@ -103,6 +103,20 @@ namespace
         engine.releaseAll();
         check("ロック中の全解放", events, L"-Shift ");
 
+        const Button plain = makeKey(L"B");
+        engine.setLatchEnabled(false);
+        tap(shift, 0);
+        check("固定オフのタップ", events, L"+Shift -Shift ");
+        tap(shift, 0);
+        tap(shift, 100);
+        check("固定オフの2回タップ", events, L"+Shift -Shift +Shift -Shift ");
+        engine.press(1, shift, nullptr, 0);
+        engine.press(2, plain, nullptr, 50);
+        engine.release(2, false, 100);
+        engine.release(1, false, 150);
+        check("固定オフでも押している間は効く", events, L"+Shift +B -B -Shift ");
+        engine.setLatchEnabled(true);
+
         engine.press(1, undo, nullptr, 0);
         engine.tick(399);
         engine.tick(400);
@@ -190,6 +204,9 @@ namespace
         screen.vibration = 0;
         verify("振動", LayoutDocument::load(screen.toJson()).vibration == 0 && parseLayout(screen.toJson()).viewMessage.find("\"vibration\":0") != std::string::npos
             && parseLayout(json).viewMessage.find("\"vibration\":2") != std::string::npos);
+        verify("修飾キーの固定の初期値", parseLayout(json).isLatchEnabled && screen.isLatchEnabled);
+        screen.isLatchEnabled = false;
+        verify("修飾キーの固定オフ", !LayoutDocument::load(screen.toJson()).isLatchEnabled && !parseLayout(screen.toJson()).isLatchEnabled);
         screen.sound = 3;
         verify("クリック音", LayoutDocument::load(screen.toJson()).sound == 3 && parseLayout(screen.toJson()).viewMessage.find("\"sound\":3") != std::string::npos
             && parseLayout(json).viewMessage.find("\"sound\":2") != std::string::npos);

@@ -68,6 +68,7 @@ struct Layout
     std::vector<std::wstring> pageApps; // ページを自動で表示する実行ファイル名。複数は";"で区切り、ない場合は空
     std::vector<ImageRequest> images;   // 表示用JSONのimageは、この並びの番号
     bool isAutoPage = true;
+    bool isLatchEnabled = true; // 修飾キーのタップを次の1打に効かせ、2回で固定する
     std::string viewMessage; // タブレットへ送る表示用のJSON(1行)
 };
 

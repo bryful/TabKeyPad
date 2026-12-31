@@ -76,6 +76,7 @@ struct LayoutDocument
     int rows = 7;
     bool hasFixedRow = true;
     bool isAutoPage = true;
+    bool isLatchEnabled = true;
     int dimMinutes = DEFAULT_DIM_MINUTES;
     int offMinutes = DEFAULT_OFF_MINUTES;
     int vibration = DEFAULT_VIBRATION;

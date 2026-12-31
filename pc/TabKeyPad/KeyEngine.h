@@ -27,6 +27,9 @@ public:
     void tick(int64_t now);
     void releaseAll();
 
+    // falseにすると、修飾キーは押している間だけ効く。固定中のキーが残らないよう、先にreleaseAllを呼ぶ
+    void setLatchEnabled(bool isEnabled);
+
     // ペンやマウスのクリックが終わったときに呼ぶ。次の1打として数える
     void pointerClicked();
 
@@ -82,6 +85,7 @@ private:
     std::vector<WORD> keysWithLatch(Latch latch) const;
 
     Sender sender_;
+    bool isLatchEnabled_ = true;
     std::map<int, Touch> touches_;
     std::map<WORD, Modifier> modifiers_;
     std::vector<std::pair<WORD, int>> held_; // 押した順の仮想キーと押下数

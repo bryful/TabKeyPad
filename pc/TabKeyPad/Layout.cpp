@@ -221,6 +221,7 @@ Layout parseLayout(const std::string& json)
         put(view, L"vibration", root.HasKey(L"vibration") ? getInteger(root, L"vibration", 0, 3) : DEFAULT_VIBRATION);
         put(view, L"sound", root.HasKey(L"sound") ? getInteger(root, L"sound", 0, 3) : DEFAULT_SOUND);
         layout.isAutoPage = root.GetNamedBoolean(L"autoPage", true);
+        layout.isLatchEnabled = root.GetNamedBoolean(L"modifierLatch", true);
         JsonArray pages;
         for (const auto& value : root.GetNamedArray(L"pages"))
         {

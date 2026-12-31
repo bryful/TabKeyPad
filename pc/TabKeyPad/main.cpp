@@ -200,6 +200,7 @@ namespace
             {
                 throw std::runtime_error(winrt::to_string(layoutPath.wstring()) + "\n" + error.what());
             }
+            engine_.setLatchEnabled(layout_.isLatchEnabled);
             loadImages();
             token_ = loadToken(folder_ / L"token.txt");
 
@@ -455,6 +456,7 @@ namespace
             const auto& names = layout_.pageNames;
             const auto found = std::find(names.begin(), names.end(), name);
             page_ = found != names.end() ? static_cast<int>(found - names.begin()) : 0;
+            engine_.setLatchEnabled(layout_.isLatchEnabled);
             loadImages();
             watchForeground();
             if (server_.isConnected())
