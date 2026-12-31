@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TabKeyPad フルキーボード案</title>
+<meta name="claude:search" content="Androidタブレットに全画面で出す日本語配列キーボードの画面案。ファンクションキーありの案Aと、文字キーを大きくした案Bを切り替え、キーや戻るボタンを押して試す。黒いタブレット画面に濃い灰色のキーが並ぶ。ソフトウェアキーボードのモック。">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1b1c);--ink:light-dark(#141414,#f2f2f0);--sub:light-dark(#5a5a5a,#b4b4b0);--line:light-dark(#c9c9c6,#48484a);--field:light-dark(#f1f1ee,#29292b);--acc:#ff5a36}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "BIZ UDPGothic","Yu Gothic UI",Meiryo,sans-serif;overflow-x:clip}
+main{max-width:1320px;margin:auto;padding:20px 16px 40px}
+h1{font-size:26px;line-height:1.2;margin:0}
+p{margin:6px 0}
+.sub{color:var(--sub);font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.bar button{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:6px 14px;cursor:pointer}
+.bar button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#frame{position:relative;width:100%;aspect-ratio:16/10;overflow:hidden;background:#0c0c0d;border-radius:10px}
+#frame:fullscreen{border-radius:0}
+#stage{position:absolute;left:0;top:0;width:1280px;height:800px;transform-origin:0 0;color:#f4f4f2;user-select:none;-webkit-user-select:none;touch-action:none}
+.k{position:absolute;border:0;border-radius:9px;background:#2b2b2e;color:inherit;font:600 30px/1.15 "BIZ UDPGothic","Yu Gothic UI",Meiryo,sans-serif;cursor:pointer;padding:2px;white-space:pre-line;touch-action:none}
+.k.s{font-size:20px;background:#43434a}
+.k.f{font-size:20px}
+.k.back{background:#24507d;font-size:22px}
+.k small{position:absolute;right:11px;top:8px;font-size:19px;font-weight:400;color:#b9b9b5}
+.k.down{box-shadow:inset 0 0 0 4px #fff;filter:brightness(1.45)}
+.k.once{box-shadow:inset 0 0 0 4px var(--acc)}
+.k.lock{background:var(--acc);color:#180500}
+#out{min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--field);padding:8px 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>フルキーボードの画面案</h1>
+<p class="sub">日本語配列です。キーを押して試せます（PCには送りません）。</p>
+<div class="bar">
+<button id="a" aria-pressed="true">案A：F1〜F12あり</button>
+<button id="b" aria-pressed="false">案B：文字キーを大きく</button>
+<button id="full">全画面で見る</button>
+</div>
+<div id="frame"><div id="stage"></div></div>
+<p>PCに届く内容（見本）</p>
+<div id="out" aria-live="polite"></div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),stage=$('stage');
+let plan='A',view='keys',text='';
+const mods={Shift:0,Ctrl:0,Alt:0,Win:0};
+// [表示, 幅, 種類, Shift時の文字]
+const S=(t,w)=>[t,w,'s'],C=(t,u)=>[t,1,'',u],F=(t,w=1)=>[t,w,'f'];
+const letters=t=>[...t].map(c=>C(c.toLowerCase(),c));
+const main=[
+ [S('半角/\n全角',1),...[...'1234567890'].map((c,i)=>C(c,'!"#$%&\'()'[i]||'')),C('-','='),C('^','~'),C('¥','|'),S('⌫',1)],
+ [S('Tab',1.5),...letters('QWERTYUIOP'),C('@','`'),C('[','{'),S('Enter',1.5)],
+ [S('Caps',1.75),...letters('ASDFGHJKL'),C(';','+'),C(':','*'),C(']','}'),S('',1.25)],
+ [S('Shift',2),...letters('ZXCVBNM'),C(',','<'),C('.','>'),C('/','?'),C('＼','＿'),S('↑',1),S('Shift',1)],
+ [S('Ctrl',1.25),S('Win',1),S('Alt',1.25),S('無変換',1.25),['Space',4,'s'],S('変換',1.25),S('かな',1),S('Ctrl',1),S('←',1),S('↓',1),S('→',1)]];
+const topA=[['戻る',1.6,'back'],F('Esc',1.2),...Array.from({length:12},(_,i)=>F('F'+(i+1),.93)),F('Del',1.04)];
+const topB=[['戻る',2,'back'],F('Esc',1.5),[null,5.5],F('Home',1.5),F('End',1.5),F('Insert',1.5),F('Delete',1.5)];
+function key(x,y,w,h,k){const e=document.createElement('button');e.className='k '+(k[2]||'');e.style.cssText=`left:${x+3}px;top:${y+3}px;width:${w-6}px;height:${h-6}px`;
+ const on=mods.Shift>0,isLetter=/^[a-z]$/.test(k[0]);
+ e.textContent=isLetter?(on?k[3]:k[0]):on&&k[3]?k[3]:k[0];
+ if(k[3]&&!isLetter&&!on){const s=document.createElement('small');s.textContent=k[3];e.append(s)}
+ if(mods[k[0]])e.classList.add(mods[k[0]]===2?'lock':'once');
+ e.onpointerdown=()=>e.classList.add('down');e.onpointerleave=e.onpointerup=()=>e.classList.remove('down');
+ e.onclick=()=>press(k);stage.append(e);return e}
+function draw(){stage.replaceChildren();
+ if(view==='pad'){const names={'0,0':'Photoshop','1,0':'After\nEffects','2,0':'Illustrator','10,0':'キーボード','11,0':'画面を\n消す'};
+  for(let y=0;y<7;y++)for(let x=0;x<12;x++){const n=names[x+','+y];if(!n&&(y===0||y===1||x>8))continue;const e=key(64+x*96,60+y*104,96,104,[n||'',1,n==='キーボード'?'back':'']);e.style.fontSize='16px';e.onclick=()=>{if(n==='キーボード'){view='keys';draw()}}}
+  return}
+ const U=1272/15,top=plan==='A'?topA:topB,h0=plan==='A'?96:80,h=(792-h0-8)/5;
+ let x=4;for(const k of top){if(k[0])key(x,4,k[1]*U,h0,k);x+=k[1]*U}
+ main.forEach((row,r)=>{x=4;const y=12+h0+r*h;for(const k of row){
+  if(k[0]==='Enter'){const e=key(x,y,k[1]*U,h*2,k);e.style.clipPath=`polygon(0 0,100% 0,100% 100%,${.25*U}px 100%,${.25*U}px ${h-6}px,0 ${h-6}px)`}
+  else if(k[0])key(x,y,k[1]*U,h,k);
+  x+=k[1]*U}});
+}
+function press(k){const n=k[0];
+ if(n==='戻る'){view='pad';for(const m in mods)mods[m]=0;draw();return}
+ if(n in mods){mods[n]=(mods[n]+1)%3;draw();return}
+ const held=['Ctrl','Alt','Win'].filter(m=>mods[m]);
+ if(held.length)text+=`〔${[...held,...(mods.Shift?['Shift']:[]),n.trim().toUpperCase()].join('+')}〕`;
+ else if(n==='⌫')text=[...text].slice(0,-1).join('');
+ else if(n==='Enter')text+='\n';else if(n==='Space')text+=' ';
+ else if(k[2]==='')text+=mods.Shift&&k[3]?k[3]:n;
+ else text+=`〔${n.replace('\n','')}〕`;
+ for(const m in mods)if(mods[m]===1)mods[m]=0;
+ $('out').textContent=text;draw()}
+function fit(){const f=$('frame'),s=Math.min(f.clientWidth/1280,f.clientHeight/800);stage.style.transform=`translate(${(f.clientWidth-1280*s)/2}px,${(f.clientHeight-800*s)/2}px) scale(${s})`}
+for(const i of['a','b'])$(i).onclick=()=>{plan=i.toUpperCase();view='keys';$('a').setAttribute('aria-pressed',plan==='A');$('b').setAttribute('aria-pressed',plan==='B');draw()};
+$('full').onclick=()=>$('frame').requestFullscreen?.().catch(()=>{});
+const ro=new ResizeObserver(fit);ro.observe($('frame'));
+if(location.hash==='#b')$('b').click();else draw();fit();
+}
+</script>
+</body>
+</html>

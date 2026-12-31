@@ -1,0 +1,13 @@
+# Visual Studio
+.vs/
+x64/
+*.user
+
+# Android
+.gradle/
+.kotlin/
+build/
+local.properties
+*.apk
+*.jks
+*.keystore

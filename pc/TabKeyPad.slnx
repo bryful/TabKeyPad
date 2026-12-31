@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+  </Configurations>
+  <Project Path="TabKeyPad/TabKeyPad.vcxproj" Id="6c1f3b0e-5a57-4c0b-9b51-6b1e0b7f2a11" />
+  <Project Path="Tests/Tests.vcxproj" Id="b7f0e1d4-2c38-4e52-8e0f-6a8c2d9e3b22" />
+</Solution>

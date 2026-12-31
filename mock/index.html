@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TabKeyPad 画面モック</title>
+<meta name="claude:search" content="Androidタブレットをキーパッドとして使うアプリの画面モック。ボタンと上下2個一組のボタンを押して動作を試し、編集モードで配置、大きさ、画像、文字、割り当てを変える。黒いタブレット画面と編集欄が並ぶ。Stream Deck風のマクロパッド。">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1b1c);--ink:light-dark(#141414,#f2f2f0);--sub:light-dark(#5a5a5a,#b4b4b0);--line:light-dark(#c9c9c6,#48484a);--field:light-dark(#f1f1ee,#29292b);--acc:#ff5a36}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "BIZ UDPGothic","Yu Gothic UI",Meiryo,sans-serif;overflow-x:clip}
+main{max-width:1500px;margin:auto;padding:20px 16px 40px}
+h1{font-size:26px;line-height:1.2;margin:0}
+h2{font-size:18px;margin:0 0 10px}
+p{margin:0}
+.sub{color:var(--sub);font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;margin:14px 0}
+.bar label,.props label{display:grid;gap:3px;font-size:13px;color:var(--sub)}
+button,select,input{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:6px 12px;max-width:100%}
+button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+@media(max-width:960px){.work{grid-template-columns:minmax(0,1fr)}}
+#frame{position:relative;width:100%;overflow:hidden;background:#0c0c0d;border-radius:10px}
+#frame:fullscreen{border-radius:0}
+#stage{position:absolute;left:0;top:0;transform-origin:0 0;color:#f4f4f2;user-select:none;-webkit-user-select:none;touch-action:none}
+#tabs{height:48px;display:flex;gap:4px;padding:4px 12px;align-items:stretch}
+#tabs button{min-height:0;border:0;background:none;color:#aeaeaa;font-size:16px;padding:0 18px;border-radius:6px}
+#tabs button[aria-pressed=true]{background:#303033;color:#fff}
+#tabs span{margin-left:auto;align-self:center;font-size:14px;color:#aeaeaa;white-space:nowrap}
+#grid{position:absolute;left:12px;top:60px;touch-action:none}
+#grid.edit{background-image:radial-gradient(#5b5b5f 1.5px,transparent 1.6px)}
+.k{position:absolute;border-radius:9px;background:#2b2b2e;overflow:hidden;display:grid;place-items:center;text-align:center;line-height:1.15;cursor:pointer;touch-action:none}
+.k img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.k b{position:relative;font-weight:600;padding:3px;overflow-wrap:anywhere;word-break:keep-all;pointer-events:none}
+.k.both b{align-self:end;width:100%;background:#000a;font-size:calc(12px*var(--s))!important;padding:2px}
+.k.down{box-shadow:inset 0 0 0 4px #fff;filter:brightness(1.45)}
+.k.latch{box-shadow:inset 0 0 0 4px var(--acc)}
+.k.lock{background:var(--acc)!important;color:#180500}
+.band{position:absolute;left:-6px;right:-6px;top:-5px;border-radius:12px;background:#212124;pointer-events:none}
+.pair{position:absolute;display:grid;gap:3px;border-radius:11px;background:#4b4b4f;padding:3px}
+.pair .k{position:relative;border-radius:7px}
+.edit .k{cursor:move}.sel{outline:3px solid var(--acc);outline-offset:2px}.drag{opacity:.75;z-index:5}
+.props{display:grid;gap:10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.props input,.props select{width:100%}.props input[type=color]{padding:4px}
+#log{height:300px;overflow:auto;margin:10px 0 0;padding:0;list-style:none;font-size:14px;border-top:1px solid var(--line)}
+#log li{padding:4px 0;border-bottom:1px solid var(--line)}
+#held{font-size:18px;font-weight:600;min-height:28px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>TabKeyPad 画面モック</h1>
+<p class="sub">キーは実際には送出されません。割り当てはサンプルです。画面は1280×800dpと仮定しています。</p>
+<div class="bar">
+<button id="mode" aria-pressed="false">編集モード</button>
+<label>ボタンの大きさ<select id="size"><option value="96">96（約15mm）</option><option value="128">128（約20mm）</option></select></label>
+<label>PCで使用中のアプリ（想定）<select id="app"><option value="">その他</option><option value="photoshop.exe">Photoshop</option><option value="afterfx.exe">After Effects</option><option value="illustrator.exe">Illustrator</option><option value="devenv.exe">Visual Studio</option></select></label>
+<button id="auto" aria-pressed="true">ページ自動切替</button>
+<button id="full">全画面で実寸表示</button>
+</div>
+<div class="work">
+<div>
+<div id="frame"><div id="stage"><div id="tabs"></div><div id="grid"></div></div></div>
+<p class="sub" id="info" style="margin-top:8px"></p>
+</div>
+<aside>
+<section id="play">
+<h2>PCに送られるキー</h2>
+<p class="sub">押しているキー</p><p id="held">なし</p>
+<ul id="log"></ul>
+</section>
+<section id="editor" hidden>
+<div class="bar" style="margin-top:0"><button id="undo">元に戻す</button><button id="copy">配置をコピー</button><button id="reset">初期配置</button></div>
+<button id="fixed" style="margin-bottom:10px">上1列を全ページで固定</button>
+<p class="sub" id="hint">空いているマスを押すと追加、ボタンをドラッグすると移動します。</p>
+<div class="props" id="props" style="margin-top:14px">
+<label>種類<select id="p-kind"><option value="key">キー</option><option value="mod">修飾キー</option><option value="combo">ショートカット</option><option value="launch">アプリの切替・起動</option><option value="page">ページ移動</option><option value="pair">UP/DOWN組（同時押しでクリック）</option></select></label>
+<label id="dirrow">向き<select id="p-dir"><option value="v">縦</option><option value="h">横</option></select></label>
+<label id="partrow">編集するボタン<select id="p-part"><option value="0">UP</option><option value="2">DOWN</option><option value="1">同時押し（クリック）</option></select></label>
+<button id="swap">UPとDOWNの並びを入れ替え</button>
+<label id="labelrow">文字<input id="p-label"></label>
+<label><span id="valname">割り当て</span><input id="p-val"></label>
+<label id="longrow">長押し<select id="p-long"><option value="repeat">リピート</option><option value="none">何もしない</option><option value="alt">別の機能</option></select></label>
+<label id="altrow">長押しの機能<input id="p-alt"></label>
+<label id="sizerow">大きさ<select id="p-size"><option value="1x1">1マス</option><option value="2x1">2マス横</option><option value="1x2">2マス縦</option></select></label>
+<div id="look" class="props">
+<label>背景色<input type="color" id="p-color"></label>
+<label>画像<input type="file" id="p-file" accept="image/*"></label>
+<div class="two"><label>画像があるとき<select id="p-show"><option value="">画像のみ</option><option value="1">画像と文字</option></select></label><button id="noimg" style="align-self:end">画像を外す</button></div>
+</div>
+<button id="del">このパーツを削除</button>
+</div>
+</section>
+</aside>
+</div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='tabkeypad-mock-1',GAP=8;
+let CELL=96,Y=0; // Y: 128の配置は2行少ないので上へ詰める
+const svg=(bg,d)=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${bg}"/><g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">${d}</g></svg>`);
+const IC={
+ code:svg('#5b3fa8','<path d="M24 18 11 32l13 14M40 18l13 14-13 14"/>'),
+ term:svg('#26323a','<path d="m14 20 12 12-12 12M32 45h18"/>'),
+ web:svg('#1769b5','<circle cx="32" cy="32" r="20"/><path d="M12 32h40M32 12c-14 12-14 28 0 40M32 12c14 12 14 28 0 40"/>'),
+ dir:svg('#b57712','<path d="M10 18h16l5 6h23v24H10z"/>'),
+ run:svg('#217a3c','<path d="M22 14v36l28-18z" fill="#fff"/>'),
+ brush:svg('#b23565','<path d="M50 12 28 36M26 36c-9 0-7 11-15 13 9 6 22 2 21-7z"/>')};
+let uid=0;
+const it=(x,y,label,kind,val,o={})=>({id:'b'+(++uid),x,y,w:1,h:1,label,kind,val,long:kind==='key'?'repeat':'none',alt:'',color:'#2b2b2e',img:'',show:'',...o});
+const cmb=(x,y,l,v,o)=>it(x,y,l,'combo',v,o);
+const part=(label,val,long='repeat')=>({label,val,long,kind:'combo',alt:'',color:'#2b2b2e',img:'',show:''});
+const pair=(x,y,dir,...p)=>it(x,y,'','pair','',{dir,rev:false,w:dir==='v'?1:2,h:dir==='v'?2:1,parts:p.map((q,i)=>part(q[0],q[1],i===1?'none':'repeat'))});
+const vol=(x,y,d)=>pair(x,y,d,['音量＋','音量上げ'],['消音','ミュート'],['音量－','音量下げ']);
+// 左手用の共通部分。スペースの左に修飾キー、上にUP/DOWN組、右にEnterを置く
+const MODC={color:'#43434a'};
+const hand=p=>[it(0,6+Y,'Shift','mod','Shift',MODC),it(1,6+Y,'Ctrl','mod','Ctrl',MODC),it(2,6+Y,'Alt','mod','Alt',MODC),
+ it(3,6+Y,'SPACE','key','Space',{w:2,long:'none',color:'#24507d'}),vol(3,5+Y,'h'),p,
+ cmb(3,3+Y,'元に戻す','Ctrl+Z',{long:'repeat'}),cmb(4,3+Y,'やり直し','Ctrl+Shift+Z',{long:'repeat'}),
+ it(5,3+Y,'Tab','key','Tab'),it(5,4+Y,'Esc','key','Esc'),it(5,5+Y,'Enter','key','Enter',{h:2})];
+// [文字, キー] を左上から順に並べる
+const block=(x,y,n,a)=>a.map(([l,v],i)=>it(x+i%n,y+Math.floor(i/n),l,v.length>1?'combo':'key',v,{long:'none'}));
+// 128では右側が3列×4行になるため、dropの番号を省く
+const right=(a,drop)=>Y?block(6,1,3,a.filter((q,i)=>!drop.includes(i))):block(7,3,5,a);
+const adobe=()=>[
+ {name:'Photoshop',app:'photoshop.exe',items:[
+  ...hand(pair(3,4+Y,'h',['ブラシ大',']'],['ブラシ','B'],['ブラシ小','['])),
+  ...block(0,3+Y,3,[['移動','V'],['選択 範囲','M'],['なげなわ','L'],['スポイト','I'],['塗り','G'],['色入替','X'],['ブラシ','B'],['消しゴム','E'],['画面 回転','R']]),
+  ...right([['変形','Ctrl+T'],['選択 解除','Ctrl+D'],['選択 反転','Ctrl+Shift+I'],['階調 反転','Ctrl+I'],['レベル','Ctrl+L'],['新規 レイヤー','Ctrl+Shift+N'],['複製','Ctrl+J'],['下と 結合','Ctrl+E'],['クリップ','Ctrl+Alt+G'],['グループ','Ctrl+G'],['拡大','Ctrl++'],['縮小','Ctrl+-'],['全体 表示','Ctrl+0'],['100%','Ctrl+1'],['保存','Ctrl+S']],[3,4,13])]},
+ {name:'After Effects',app:'afterfx.exe',items:[
+  ...hand({...pair(3,4+Y,'h',['次 フレーム','PageDown'],['先頭','Home'],['前 フレーム','PageUp']),rev:true}),
+  ...block(0,3+Y,3,[['選択','V'],['ペン','G'],['アンカー','Y'],['位置','P'],['スケール','S'],['回転','R'],['不透 明度','T'],['キー 表示','U'],['エフェ クト','E']]),
+  ...right([['前キー','J'],['次キー','K'],['イージー','F9'],['開始点','B'],['終了点','N'],['分割','Ctrl+Shift+D'],['複製','Ctrl+D'],['前を切る','Alt+['],['後を切る','Alt+]'],['プリ コンポ','Ctrl+Shift+C'],['平面','Ctrl+Y'],['調整','Ctrl+Alt+Y'],['拡大','.'],['縮小',','],['保存','Ctrl+S']],[10,12,13])]},
+ {name:'Illustrator',app:'illustrator.exe',items:[
+  ...hand(pair(3,4+Y,'h',['拡大','Ctrl++'],['全体 表示','Ctrl+0'],['縮小','Ctrl+-'])),
+  ...block(0,3+Y,3,[['選択','V'],['ダイ レクト','A'],['ペン','P'],['スポイト','I'],['回転','R'],['拡縮','S'],['長方形','M'],['楕円','L'],['塗り/線','X']]),
+  ...right([['グループ','Ctrl+G'],['解除','Ctrl+Shift+G'],['前面へ','Ctrl+]'],['背面へ','Ctrl+['],['連結','Ctrl+J'],['マスク','Ctrl+7'],['マスク 解除','Ctrl+Alt+7'],['ロック','Ctrl+2'],['全ロック 解除','Ctrl+Alt+2'],['繰り返し','Ctrl+D'],['前面に 貼付','Ctrl+F'],['アウト ライン','Ctrl+Y'],['文字を 図形化','Ctrl+Shift+O'],['100%','Ctrl+1'],['保存','Ctrl+S']],[9,10,13])]}];
+// 上1列の固定ボタン。起動済みなら前面に出し、未起動なら起動する
+const fixedRow=()=>[['Photoshop','Photoshop.exe','#1d4e79'],['After Effects','AfterFX.exe','#4b3a86'],['Illustrator','Illustrator.exe','#8a4a12'],['Visual Studio','devenv.exe','#5b3f8f'],['VS Code','Code.exe','',IC.code],['Terminal','wt.exe','',IC.term],['ブラウザ','https://','',IC.web],['フォルダ','explorer.exe','',IC.dir]]
+ .map(([l,v,c,img],i)=>({...it(i,0,l,'launch',v,{color:c||'#2b2b2e',img:img||'',show:'1'}),id:'f'+i}));
+const init=()=>{uid=0;Y=CELL===128?-2:0;return{v:6,cell:CELL,other:{},fixedOn:true,fixed:fixedRow(),page:0,edit:false,auto:true,pages:[...adobe(),
+ {name:'開発',app:'devenv.exe',items:[
+  ...hand(pair(3,4+Y,'h',['拡大','Ctrl++'],['100%','Ctrl+0'],['縮小','Ctrl+-'])),
+  ...block(0,3+Y,3,[['切取','Ctrl+X'],['コピー','Ctrl+C'],['貼付','Ctrl+V'],['保存','Ctrl+S'],['ビルド','Ctrl+Shift+B'],['実行','F5'],['Step','F10'],['Into','F11'],['停止','Shift+F5']]),
+  it(Y?6:10,Y?2:6,'Win','mod','Win',MODC),
+  ...[['BS','BackSpace'],['↑','Up'],['Del','Delete'],['←','Left'],['↓','Down'],['→','Right']].map(([l,v],i)=>it((Y?6:7)+i%3,5+Y+Math.floor(i/3),l,'key',v))]},
+ {name:'ランチャー',app:'',items:[it(0,3+Y,'メモ帳','launch','notepad.exe'),it(1,3+Y,'電卓','launch','calc.exe'),vol(3,5+Y,'h')]}]}};
+let S,sel=null,seg=0,hist=[],W=1280,H=800,sc=1,cols=1,rows=1;
+const els=new Map(),ptr=new Map(),mod={},held=new Map();
+const pg=()=>S.pages[S.page],shown=()=>S.fixedOn?[...S.fixed,...pg().items.filter(b=>b.y>0)]:pg().items,find=id=>shown().find(b=>b.id===id),tgt=(b,i=seg)=>b.kind==='pair'?b.parts[i]:b;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{$('hint').textContent='画像が大きいため、この端末に保存できませんでした。再読み込みすると変更は失われます。'}};
+const state=()=>JSON.stringify({pages:S.pages,fixed:S.fixed,fixedOn:S.fixedOn});
+const push=()=>{hist.push(state());if(hist.length>40)hist.shift();$('undo').disabled=false};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+
+// ---- ログ ----
+let last=null;
+function log(t){
+ if(last&&last.t===t){last.n++;last.e.textContent=`${t}  ×${last.n}`;return}
+ const e=el('li','',t);last={t,n:1,e};$('log').prepend(e);while($('log').children.length>60)$('log').lastChild.remove()}
+function hold(k,d){const n=(held.get(k)||0)+(d?1:-1);n>0?held.set(k,n):held.delete(k);if(d?n===1:n===0)log(`${k} ${d?'を押す':'を離す'}`);$('held').textContent=[...held.keys()].join(' + ')||'なし'}
+
+// ---- 描画 ----
+function fit(){
+ const fs=document.fullscreenElement===$('frame');W=fs?innerWidth:1280;H=fs?innerHeight:800;
+ sc=fs?1:$('frame').clientWidth/W;$('frame').style.height=fs?'':H*sc+'px';
+ $('stage').style.cssText=`width:${W}px;height:${H}px;transform:scale(${sc})`;
+ const p=CELL+GAP;cols=Math.floor((W-24+GAP)/p);rows=Math.floor((H-72+GAP)/p)}
+function draw(){
+ fit();els.clear();const p=CELL+GAP,g=$('grid');g.replaceChildren();g.className=S.edit?'edit':'';
+ g.style.setProperty('--s',CELL/96);g.style.width=cols*p-GAP+'px';g.style.height=rows*p-GAP+'px';g.style.backgroundSize=`${p}px ${p}px`;g.style.backgroundPosition=`${-GAP/2}px ${-GAP/2}px`;
+ $('tabs').replaceChildren(...S.pages.map((q,i)=>{const b=el('button','',q.name);b.setAttribute('aria-pressed',i===S.page);b.onclick=()=>go(i);return b}),el('span','',S.edit?'編集中':'USB接続中'));
+ let out=0;
+ const face=(e,b,w)=>{
+  const t=el('b','',b.label),n=Math.max(...b.label.split(/\s/).map(s=>[...s].reduce((a,c)=>a+(c>'\u00ff'?1:.72),0)),1);
+  t.style.fontSize=Math.max(11,Math.min(CELL*.32,(w-10)/n,CELL*.27))+'px';e.style.background=b.color;
+  if(b.img){const m=el('img');m.src=b.img;m.alt=b.label;e.append(m);if(b.show)e.classList.add('both')}
+  if(!b.img||b.show)e.append(t);els.set(b,e)};
+ if(S.fixedOn){const d=el('div','band');d.style.height=CELL+10+'px';g.append(d)}
+ for(const b of shown()){
+  if(b.x+b.w>cols||b.y+b.h>rows)out++;
+  const e=el('div',b.kind==='pair'?'pair':'k');e.dataset.id=b.id;e.style.cssText=`left:${b.x*p}px;top:${b.y*p}px;width:${b.w*p-GAP}px;height:${b.h*p-GAP}px`;
+  if(b.kind==='pair'){
+   e.style[b.dir==='v'?'gridTemplateRows':'gridTemplateColumns']='repeat(2,minmax(0,1fr))';
+   (b.rev?[2,0]:[0,2]).forEach(i=>{const q=b.parts[i],k=el('div','k');k.dataset.id=b.id;k.dataset.part=i;face(k,q,CELL-6);if(S.edit&&b.id===sel&&(i===seg||seg===1))k.classList.add('down');e.append(k)});els.set(b,e)}
+  else face(e,b,b.w*p-GAP);
+  if(S.edit&&b.id===sel)e.classList.add('sel');g.append(e)}
+ paint();
+ $('info').textContent=`1ページ ${cols}列×${rows}行、${cols*rows}マス`+(out?`。${out}個がこの大きさでは画面に収まりません。`:'');
+ const hid=S.fixedOn?pg().items.filter(b=>b.y===0).length:0;if(hid)$('info').textContent+=`。このページの上1列にある${hid}個は、固定列の表示中は隠れます。`;
+ $('fixed').setAttribute('aria-pressed',S.fixedOn);
+ $('mode').setAttribute('aria-pressed',S.edit);$('auto').setAttribute('aria-pressed',S.auto);$('size').value=CELL;
+ $('play').hidden=S.edit;$('editor').hidden=!S.edit;$('undo').disabled=!hist.length;props()}
+function paint(){for(const[b,e]of els){const m=b.kind==='mod'&&mod[b.val];e.classList.toggle('latch',!!m&&m.s===1);e.classList.toggle('lock',!!m&&m.s===2)}}
+function go(i){releaseAll();S.page=i;sel=null;save();draw()}
+
+// ---- 使用モード ----
+function use(){for(const k in mod)if(mod[k].held)mod[k].used=true}
+function unlatch(){for(const k in mod){const m=mod[k];if(m.s===1&&!m.held){m.s=0;hold(k,false)}}paint()}
+const WAIT=80; // UP/DOWNの同時押しとみなす時間(ms)
+function stop(s){clearTimeout(s.p);clearTimeout(s.t);clearInterval(s.r);if(s.key){hold(s.key,false);s.key=null}}
+function releaseAll(){
+ for(const s of ptr.values()){stop(s);if(s.click)stop(s.click);els.get(s.b)?.classList.remove('down')}
+ ptr.clear();for(const k in mod){if(mod[k].held||mod[k].s)hold(k,false);delete mod[k]}paint()}
+function flush(not){for(const s of ptr.values())if(s.p&&s.pair!==not){clearTimeout(s.p);s.p=0;begin(s)}}
+function fire(b,v){use();log(b.kind==='launch'?`${v} を起動`:`${v} を送信`);unlatch();if(b.kind==='launch')activate(v)}
+// 実機ではPC側が前面アプリの変化を検出する。モックでは選択欄を変えて再現する
+function activate(v){const o=[...$('app').options].find(o=>o.value&&o.value===v.toLowerCase());if(o){$('app').value=o.value;follow()}}
+function press(id,b,pair){
+ flush(pair);const s={b,pair,t0:performance.now()};
+ const o=pair&&[...ptr.values()].find(q=>q.pair===pair&&q.p&&q.b!==b);
+ ptr.set(id,s);els.get(b).classList.add('down');
+ if(b.kind==='mod'){const m=mod[b.val]??={s:0,held:0};if(!m.s&&!m.held)hold(b.val,true);if(!m.held){m.was=m.s;m.used=false}m.held++;return}
+ if(o){clearTimeout(o.p);o.p=0;s.click=o.click={b:pair.parts[1]};begin(s.click);return}
+ if(pair&&pair.parts[1].val){s.p=setTimeout(()=>{s.p=0;begin(s)},WAIT);return}
+ begin(s)}
+function begin(s){
+ const b=s.b;if(b.kind==='page')return;
+ if(b.long==='alt'){s.t=setTimeout(()=>{s.done=true;fire(b,b.alt||'（未設定）')},500);return}
+ if(b.kind==='launch'){fire(b,b.val);return}
+ use();s.key=b.val||'（未設定）';hold(s.key,true);
+ if(b.long==='repeat')s.t=setTimeout(()=>{s.r=setInterval(()=>log(`${b.val} リピート`),40)},400)}
+function finish(s,cancel){
+ const b=s.b,key=s.key;stop(s);
+ if(key){unlatch();return}
+ if(cancel)return;
+ if(b.kind==='page'){const i=S.pages.findIndex(p=>p.name===b.val);if(i>=0)go(i);return}
+ if(b.long==='alt'&&!s.done)fire(b,b.val)}
+function release(id,cancel){
+ const s=ptr.get(id);if(!s)return;const b=s.b;
+ if(s.p){clearTimeout(s.p);s.p=0;if(!cancel)begin(s)}
+ if(b.kind==='mod')flush();
+ ptr.delete(id);els.get(b)?.classList.remove('down');
+ if(b.kind==='mod'){const m=mod[b.val];if(!m||--m.held)return;m.s=cancel||m.used||m.was===2||performance.now()-s.t0>300?0:m.was+1;if(!m.s)hold(b.val,false);paint();return}
+ if(s.click){if(!s.click.end){s.click.end=true;finish(s.click,cancel)}return}
+ finish(s,cancel)}
+
+// ---- 編集モード ----
+const free=(b,x,y,w=b.w,h=b.h)=>x>=0&&y>=0&&x+w<=cols&&y+h<=rows&&!(S.fixedOn&&y===0&&h>1)&&!shown().some(o=>o.id!==b.id&&x<o.x+o.w&&x+w>o.x&&y<o.y+o.h&&y+h>o.y);
+function cellAt(ev){const r=$('grid').getBoundingClientRect(),p=(CELL+GAP)*sc;return[Math.floor((ev.clientX-r.left)/p),Math.floor((ev.clientY-r.top)/p)]}
+// 固定列と各ページの間で移したときは所属も変える
+function place(b,x,y){
+ b.x=x;b.y=y;if(!S.fixedOn)return;const to=y===0?S.fixed:pg().items,from=y===0?pg().items:S.fixed,i=from.indexOf(b);
+ if(i>=0){from.splice(i,1);to.push(b)}}
+let drag=null;
+function drop(ev){
+ const{b,x0,y0}=drag;drag=null;const p=(CELL+GAP)*sc,x=b.x+Math.round((ev.clientX-x0)/p),y=b.y+Math.round((ev.clientY-y0)/p);
+ if(x!==b.x||y!==b.y){
+  const o=shown().find(o=>o!==b&&o.x===x&&o.y===y&&o.w===b.w&&o.h===b.h);
+  if(o){push();const ox=b.x,oy=b.y;place(b,x,y);place(o,ox,oy)}
+  else if(free(b,x,y)){push();place(b,x,y)}
+  else $('hint').textContent='そこには置けません。空きが足りません。'}
+ save();draw()}
+const g=$('grid');
+g.addEventListener('pointerdown',ev=>{
+ if(ev.button)return;ev.preventDefault();const k=ev.target.closest('.k')||ev.target.closest('.pair'),b=k&&find(k.dataset.id);
+ if(!S.edit){if(b&&(b.kind!=='pair'||k.dataset.part)){g.setPointerCapture(ev.pointerId);press(ev.pointerId,tgt(b,k.dataset.part),b.kind==='pair'?b:undefined)}return}
+ if(drag)return;
+ if(b){if(sel!==b.id||k.dataset.part)seg=+(k.dataset.part||0);sel=b.id;draw();g.setPointerCapture(ev.pointerId);drag={b,p:ev.pointerId,x0:ev.clientX,y0:ev.clientY};return}
+ const[x,y]=cellAt(ev),n={...it(x,y,'新規','key','A'),id:'n'+Date.now()};
+ if(free(n,x,y)){push();(S.fixedOn&&y===0?S.fixed:pg().items).push(n);sel=n.id;save();draw()}});
+g.addEventListener('pointermove',ev=>{
+ if(drag&&drag.p===ev.pointerId){const e=els.get(drag.b);e.classList.add('drag');e.style.transform=`translate(${(ev.clientX-drag.x0)/sc}px,${(ev.clientY-drag.y0)/sc}px)`}});
+g.addEventListener('pointerup',ev=>drag&&drag.p===ev.pointerId?drop(ev):release(ev.pointerId));
+g.addEventListener('pointercancel',ev=>{if(drag){drag=null;draw()}release(ev.pointerId,true)});
+g.addEventListener('contextmenu',ev=>ev.preventDefault());
+g.addEventListener('dragover',ev=>ev.preventDefault());
+g.addEventListener('drop',ev=>{ev.preventDefault();const k=ev.target.closest('.k'),b=k&&find(k.dataset.id),f=ev.dataTransfer.files[0];if(S.edit&&b&&f){seg=+(k.dataset.part||0);image(b,f)}});
+async function image(b,f){
+ try{const m=await createImageBitmap(f),c=el('canvas'),q=tgt(b),t=b.kind==='pair',w=c.width=192*(t?1:b.w),h=c.height=192*(t?1:b.h),k=Math.max(w/m.width,h/m.height);
+  c.getContext('2d').drawImage(m,(w-m.width*k)/2,(h-m.height*k)/2,m.width*k,m.height*k);push();q.img=c.toDataURL('image/webp',.85);sel=b.id;save();draw()}
+ catch{$('hint').textContent=`${f.name} を画像として読み込めませんでした。`}}
+const OWN=['kind','dir'];
+function props(){
+ const b=sel&&find(sel);$('props').hidden=!b;if(!b)return;const q=tgt(b),t=b.kind==='pair';
+ const z=`${b.w}x${b.h}`,zs=$('p-size');zs.querySelector('.old')?.remove();
+ if(![...zs.options].some(o=>o.value===z)){const o=el('option','old',`${b.w}×${b.h}マス`);o.value=z;zs.append(o)}
+ zs.value=z;
+ for(const k of['label','kind','val','long','alt','dir','color','show']){const e=$('p-'+k),v=(OWN.includes(k)?b:q)[k];if(v!=null)e.value=v}
+ $('p-part').value=seg;$('valname').textContent=b.kind==='launch'?'起動するファイル、URL':b.kind==='page'?'移動先のページ名':'割り当てるキー';
+ $('dirrow').hidden=$('partrow').hidden=$('swap').hidden=!t;$('labelrow').hidden=$('look').hidden=t&&seg===1;$('sizerow').hidden=t;
+ $('longrow').hidden=['mod','page'].includes(b.kind);$('altrow').hidden=$('longrow').hidden||q.long!=='alt';$('noimg').disabled=!q.img}
+const NOROOM='空きマスが足りないため、変更できません。';
+$('swap').onclick=()=>{push();const b=find(sel);b.rev=!b.rev;save();draw()};
+$('p-part').onchange=ev=>{seg=+ev.target.value;draw()};
+for(const k of['label','kind','val','long','alt','size','dir','color','show'])$('p-'+k).addEventListener('change',ev=>{
+ const b=find(sel);if(!b)return;let v=ev.target.value,w=b.w,h=b.h,dir=b.dir;
+ if(k==='size')[w,h]=v.split('x').map(Number);
+ if(k==='dir'){dir=v;[w,h]=v==='v'?[1,2]:[2,1]}
+ if(k==='kind'){if(v==='pair')[dir,w,h]=free(b,b.x,b.y,1,2)?['v',1,2]:['h',2,1];else if(b.kind==='pair')w=h=1}
+ const x=Math.max(0,Math.min(b.x,cols-w)),y=Math.max(0,Math.min(b.y,rows-h));
+ if((w!==b.w||h!==b.h)&&!free(b,x,y,w,h)){$('hint').textContent=NOROOM;props();return}
+ push();if(k!=='size')(OWN.includes(k)?b:tgt(b))[k]=v;if(w!==b.w||h!==b.h)place(b,x,y);b.w=w;b.h=h;
+ if(k==='kind'){if(v==='pair'){b.dir=dir;seg=0;b.parts??=[part('UP','Up'),part('クリック','Enter','none'),part('DOWN','Down')]}else b.long=v==='key'?'repeat':'none'}
+ save();draw()});
+$('p-file').onchange=ev=>{const f=ev.target.files[0],b=find(sel);if(f&&b)image(b,f);ev.target.value=''};
+$('noimg').onclick=()=>{push();tgt(find(sel)).img='';save();draw()};
+$('del').onclick=()=>{push();const a=S.fixedOn&&S.fixed.some(b=>b.id===sel)?S.fixed:pg().items;a.splice(a.findIndex(b=>b.id===sel),1);sel=null;save();draw()};
+$('undo').onclick=()=>{if(hist.length){Object.assign(S,JSON.parse(hist.pop()));save();draw()}};
+$('reset').onclick=()=>{push();const n=init();S.pages=n.pages;S.fixed=n.fixed;S.fixedOn=true;S.page=0;sel=null;save();draw()};
+// 大きさごとに別の配置を保持する
+$('size').onchange=ev=>{
+ releaseAll();const c=+ev.target.value,name=pg().name;S.other[CELL]={pages:S.pages,fixed:S.fixed,fixedOn:S.fixedOn};
+ CELL=S.cell=c;const n=S.other[c]||init();delete S.other[c];S.pages=n.pages;S.fixed=n.fixed;S.fixedOn=n.fixedOn;
+ S.page=Math.max(0,S.pages.findIndex(p=>p.name===name));sel=null;hist=[];save();draw()};
+$('fixed').onclick=()=>{push();S.fixedOn=!S.fixedOn;sel=null;save();draw()};
+$('copy').onclick=async()=>{const t=JSON.stringify({cell:CELL,fixedOn:S.fixedOn,fixed:S.fixed,pages:S.pages},(k,v)=>k==='img'?(v?'あり':''):v,1);try{await navigator.clipboard.writeText(t);$('hint').textContent='配置をコピーしました。チャットに貼り付けられます。'}catch{$('hint').textContent='コピーできませんでした。'}};
+$('mode').onclick=()=>{releaseAll();S.edit=!S.edit;sel=null;save();draw()};
+const follow=()=>{const i=S.pages.findIndex(p=>p.app&&p.app===$('app').value);if(S.auto&&i>=0&&i!==S.page)go(i)};
+$('app').onchange=follow;$('auto').onclick=()=>{S.auto=!S.auto;save();draw();follow()};
+$('full').onclick=async()=>{try{await $('frame').requestFullscreen()}catch{$('info').textContent='この表示環境では全画面にできません。'}};
+document.addEventListener('fullscreenchange',draw);
+addEventListener('blur',releaseAll);
+// 旧版で保存したダイヤルと3ボタン組をUP/DOWN組へ変換する
+function migrate(){
+ if(S.v===6)return;
+ if(S.v===5){S.v=6;S.cell=96;S.other={};save();return}
+ fit();
+ if(S.v!==4){delete S.cell;fit();
+ S.pages.forEach((q,i)=>{S.page=i;for(const b of q.items)if(b.kind==='trio'){b.kind='pair';b.rev=false;if(b.dir==='v')b.h=2;else b.w=2}else if(b.kind==='dial'){
+  const[d,u,c]=(b.val||'').split(' / ');b.kind='pair';b.dir='v';b.rev=false;b.w=1;b.h=2;b.parts=[part(b.label+'＋',u||''),part(b.label,c||'','none'),part(b.label+'－',d||'')];
+  if(!free(b,b.x,b.y))find:for(let x=cols-1;x>=0;x--)for(let y=0;y<rows-1;y++)if(free(b,x,y)){b.x=x;b.y=y;break find}}});
+ S.page=0;S.pages.unshift(...adobe());S.v=4;}
+ S.fixed=fixedRow();S.fixedOn=true;
+ // 上1列にあったページ側のボタンは、空いているマスへ移す
+ S.pages.forEach((q,i)=>{S.page=i;for(const b of q.items)if(b.y===0)find:for(let y=1;y<rows;y++)for(let x=0;x<cols;x++)if(free(b,x,y)){b.x=x;b.y=y;break find}});
+ S.page=0;S.v=6;S.cell=96;S.other={};save()}
+function start(d){
+ S=d&&d.pages?d:null;if(!S)try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
+ if(!S||!S.pages)S=init();CELL=S.v===6?S.cell:96;migrate();draw();
+ let w=0;const ro=new ResizeObserver(()=>{const n=$('frame').clientWidth;if(n!==w&&!drag&&!ptr.size){w=n;draw()}});ro.observe($('frame'));
+ window.claude?.hot?.snapshot?.(()=>S)}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start();
+}
+</script>
+</body>
+</html>

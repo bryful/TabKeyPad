@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TabKeyPad</string>
+    <string name="connected">USB接続中</string>
+    <string name="disconnected">PCに接続していません</string>
+    <string name="waiting">USBケーブルをつなぎ、PCでTabKeyPadを起動してください</string>
+</resources>

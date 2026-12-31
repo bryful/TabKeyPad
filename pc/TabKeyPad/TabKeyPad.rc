@@ -1,0 +1,8 @@
+#include "resource.h"
+IDR_DEFAULT_LAYOUT RCDATA "default_layout.json"
+IDI_APP ICON "TabKeyPad.ico"
+// 画像を付けていないボタンに出すアイコン。名前はボタンの種類と同じ
+screenOff RCDATA "icons\\screenOff.png"
+page RCDATA "icons\\page.png"
+keyboard RCDATA "icons\\keyboard.png"
+script RCDATA "icons\\script.png"

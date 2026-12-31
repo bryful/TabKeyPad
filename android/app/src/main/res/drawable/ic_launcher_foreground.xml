@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- どの形に切り抜かれても欠けない中央の範囲に収める。PC版はpc/TabKeyPad/makeIcon.ps1 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- タブレット外枠（下端影 + 明るいスレートベゼル） -->
+    <path android:fillColor="#A8AEB8" android:pathData="M31,34h46a5,5 0,0 1,5 5v30a5,5 0,0 1,-5 5h-46a5,5 0,0 1,-5 -5v-30a5,5 0,0 1,5 -5z" />
+    <path android:fillColor="#D8DCE3" android:pathData="M31,34h46a5,5 0,0 1,5 5v29a5,5 0,0 1,-5 5h-46a5,5 0,0 1,-5 -5v-29a5,5 0,0 1,5 -5z" />
+    <!-- 画面 -->
+    <path android:fillColor="#151619" android:pathData="M31.5,37h43.5a2,2 0,0 1,2 2v30a2,2 0,0 1,-2 2h-43.5a2,2 0,0 1,-2 -2v-30a2,2 0,0 1,2 -2z" />
+    <!-- カメラドット（右ベゼル中央） -->
+    <path android:fillColor="#3A3D45" android:pathData="M79.5,52.9a1.1,1.1 0,1 0,0 2.2a1.1,1.1 0,1 0,0 -2.2z" />
+
+    <!-- 上段キー（左: 白 / 中・右: 濃灰） -->
+    <path android:fillColor="#C4C8D0" android:pathData="M34.75,40.5h8a2,2 0,0 1,2 2v8a2,2 0,0 1,-2 2h-8a2,2 0,0 1,-2 -2v-8a2,2 0,0 1,2 -2z" />
+    <path android:fillColor="#F4F4F2" android:pathData="M34.75,40.5h8a2,2 0,0 1,2 2v6.4a2,2 0,0 1,-2 2h-8a2,2 0,0 1,-2 -2v-6.4a2,2 0,0 1,2 -2z" />
+
+    <path android:fillColor="#26282E" android:pathData="M49.25,40.5h8a2,2 0,0 1,2 2v8a2,2 0,0 1,-2 2h-8a2,2 0,0 1,-2 -2v-8a2,2 0,0 1,2 -2z" />
+    <path android:fillColor="#40434B" android:pathData="M49.25,40.5h8a2,2 0,0 1,2 2v6.4a2,2 0,0 1,-2 2h-8a2,2 0,0 1,-2 -2v-6.4a2,2 0,0 1,2 -2z" />
+
+    <path android:fillColor="#26282E" android:pathData="M63.75,40.5h8a2,2 0,0 1,2 2v8a2,2 0,0 1,-2 2h-8a2,2 0,0 1,-2 -2v-8a2,2 0,0 1,2 -2z" />
+    <path android:fillColor="#40434B" android:pathData="M63.75,40.5h8a2,2 0,0 1,2 2v6.4a2,2 0,0 1,-2 2h-8a2,2 0,0 1,-2 -2v-6.4a2,2 0,0 1,2 -2z" />
+
+    <!-- 下段キー（左2列幅: 青 / 右: オレンジ） -->
+    <path android:fillColor="#2A69A8" android:pathData="M34.75,55.5h22.5a2,2 0,0 1,2 2v8a2,2 0,0 1,-2 2h-22.5a2,2 0,0 1,-2 -2v-8a2,2 0,0 1,2 -2z" />
+    <path android:fillColor="#3F8FDC" android:pathData="M34.75,55.5h22.5a2,2 0,0 1,2 2v6.4a2,2 0,0 1,-2 2h-22.5a2,2 0,0 1,-2 -2v-6.4a2,2 0,0 1,2 -2z" />
+
+    <path android:fillColor="#C43D20" android:pathData="M63.75,55.5h8a2,2 0,0 1,2 2v8a2,2 0,0 1,-2 2h-8a2,2 0,0 1,-2 -2v-8a2,2 0,0 1,2 -2z" />
+    <path android:fillColor="#FF5A36" android:pathData="M63.75,55.5h8a2,2 0,0 1,2 2v6.4a2,2 0,0 1,-2 2h-8a2,2 0,0 1,-2 -2v-6.4a2,2 0,0 1,2 -2z" />
+</vector>
