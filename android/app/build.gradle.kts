@@ -1,6 +1,17 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+}
+
+// 配布用の署名鍵はリポジトリに含めない。ないPCでは、リリース版は署名なしになる
+val signingFolder = File(System.getProperty("user.home"), ".tabkeypad-signing")
+val signingProperties = Properties().apply {
+    val file = File(signingFolder, "keystore.properties")
+    if (file.exists()) {
+        file.inputStream().use(::load)
+    }
 }
 
 android {
@@ -12,7 +23,22 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
+    }
+    if (!signingProperties.isEmpty) {
+        signingConfigs {
+            create("release") {
+                storeFile = File(signingFolder, signingProperties.getProperty("storeFile"))
+                storePassword = signingProperties.getProperty("password")
+                keyAlias = signingProperties.getProperty("keyAlias")
+                keyPassword = signingProperties.getProperty("password")
+            }
+        }
+        buildTypes {
+            release {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

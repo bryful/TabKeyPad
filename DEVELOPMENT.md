@@ -46,6 +46,13 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 
 `local.properties`には、その環境のSDKの場所を書く。
 
+## 配布
+
+- 版数は`android/app/build.gradle.kts`の`versionName`と`versionCode`で決める。更新のたびに`versionCode`を増やす。READMEのファイル名も合わせる。
+- APKは`gradlew.bat assembleRelease`で作る。署名鍵は`%USERPROFILE%\.tabkeypad-signing`の`tabkeypad.jks`と`keystore.properties` (`storeFile`、`keyAlias`、`password`) を使い、リポジトリには含めない。鍵をなくすと、同じアプリとして更新できなくなる。
+- 開発用 (debug) のAPKとは署名が違うため、入れ替えるときは先にアンインストールする。
+- コミット済みの内容を別のフォルダーへ取り出してビルドし、`TabKeyPad.exe`、`TabKeyPad.apk`、`LICENSE`、`THIRD-PARTY-NOTICES.txt`をzipにまとめる。
+
 アイコンを変える場合は、`pc\TabKeyPad\makeIcon.ps1`で`TabKeyPad.ico`を作り直す。タブレット側は`ic_launcher_foreground.xml`と`colors.xml`を同じ見た目に揃える。
 
 画面を消す・ページ移動・フルキーボード・スクリプトのボタンに自動で出すアイコンは、`pc\TabKeyPad\makeButtonIcons.ps1`で`icons`フォルダーに作り直す。画像は`TabKeyPad.exe`に埋め込む。

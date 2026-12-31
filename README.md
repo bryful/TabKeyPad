@@ -28,6 +28,8 @@ Wi-Fiは使わず、USBケーブルだけで通信します。
 
 ## 準備
 
+[ダウンロードページ](https://github.com/bryful/TabKeyPad/releases/latest)から`TabKeyPad-1.0.0.zip`をダウンロードして展開します。中にPC用の`TabKeyPad.exe`とタブレット用の`TabKeyPad.apk`が入っています。
+
 ### 1. タブレットのUSBデバッグをオンにする
 
 1. タブレットの「設定」で、端末情報にある「ビルド番号」を7回続けてタップします。
@@ -54,6 +56,7 @@ Android Studioを標準の場所に入れているPCでは、2の作業は不要
 ### 4. つなぐ
 
 1. `TabKeyPad.exe`を起動します。ウィンドウは開かず、タスクバー右端にアイコンが出ます（隠れている場合は「^」の中にあります）。
+   「WindowsによってPCが保護されました」と出た場合は、上のダウンロードページから入手したものであることを確かめてから、「詳細情報」→「実行」を押します。
 2. タブレットをUSBケーブルでPCにつなぎます。
 3. タブレットに「USBデバッグを許可しますか？」と出たら、「このパソコンからのUSBデバッグを常に許可する」にチェックを入れて許可します。
 
@@ -235,3 +238,5 @@ Photoshop、After Effects、IllustratorはAdobeの商標です。TabKeyPadは、
 ## ライセンス
 
 [MITライセンス](LICENSE)です。
+
+タブレット用アプリには、Kotlin標準ライブラリ（Apache License 2.0）が含まれています。詳しくは[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)をご覧ください。
