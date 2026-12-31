@@ -228,3 +228,7 @@ PC側のTabKeyPadアイコンを押すと、メニューのいちばん上に状
 ---
 
 Photoshop、After Effects、IllustratorはAdobeの商標です。TabKeyPadは、記載した各社とは関係ありません。
+
+## ライセンス
+
+[MITライセンス](LICENSE)です。
