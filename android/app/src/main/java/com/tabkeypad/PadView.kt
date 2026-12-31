@@ -56,6 +56,7 @@ class PadView(
     private var page = 0
     private var isConnected = false
     private var isKeyboardShown = false
+    private var isPagePending = false // ページの切り替えを要求し、PCの応答を待っている
     private var onceKeys = emptySet<String>()
     private var lockedKeys = emptySet<String>()
 
@@ -71,6 +72,7 @@ class PadView(
         page = page.coerceIn(newPad.pages.indices)
         isKeyboardShown = isKeyboardShown && newPad.keyboard != null
         isConnected = true
+        isPagePending = false
         arrange()
     }
 
@@ -80,12 +82,28 @@ class PadView(
     }
 
     fun showPage(index: Int) {
+        isPagePending = false
         val count = pad?.pages?.size ?: return
         if (index in 0 until count) {
             page = index
-            touches.clear()
+            cancelTouches()
             arrange()
         }
+    }
+
+    /** PCが全キーを離した後に押下が届いていることがあるため、記録を消す前に取り消しを送る */
+    private fun cancelTouches() {
+        for ((pointer, key) in touches) {
+            if (key.action == null) {
+                send(JSONObject().put("t", "cancel").put("p", pointer))
+            }
+        }
+        touches.clear()
+    }
+
+    private fun requestPage(index: Int) {
+        isPagePending = true
+        send(JSONObject().put("t", "page").put("i", index))
     }
 
     fun showModifiers(once: Set<String>, locked: Set<String>) {
@@ -96,6 +114,7 @@ class PadView(
 
     fun showDisconnected() {
         isConnected = false
+        isPagePending = false
         touches.clear()
         showModifiers(emptySet(), emptySet())
     }
@@ -181,8 +200,8 @@ class PadView(
     private fun showKeyboard(isShown: Boolean) {
         isKeyboardShown = isShown && pad?.keyboard != null
         // 固定したままの修飾キーが見えない画面へ残らないよう、PC側の状態も戻す
-        send(JSONObject().put("t", "page").put("i", page))
-        touches.clear()
+        requestPage(page)
+        cancelTouches()
         arrange()
     }
 
@@ -373,11 +392,14 @@ class PadView(
             return
         }
         tabs.find { it.rect.contains(x, y) }?.let {
-            send(JSONObject().put("t", "page").put("i", it.page))
+            requestPage(it.page)
             giveFeedback()
             return
         }
         val key = targets.find { it.contains(x, y) }?.key ?: return
+        if (isPagePending && key.action == null) {
+            return // 前のページのキーを、切り替え後のPCへ送らない
+        }
         val pointer = event.getPointerId(index)
         touches[pointer] = key
         if (key.action == null) {
