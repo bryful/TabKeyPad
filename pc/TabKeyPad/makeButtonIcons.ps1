@@ -58,7 +58,7 @@ function Save-Icon([string]$name, [scriptblock]$draw)
 New-Item -ItemType Directory -Force $Output | Out-Null
 
 # 画面の消えたタブレットと電源の印
-Save-Icon 'screenOff' {
+Save-Icon 'sleep' {
     param($g)
     Fill-Round $g $SHADE 8 44 240 176 26
     Fill-Round $g $LIGHT 8 36 240 176 26
@@ -66,6 +66,16 @@ Save-Icon 'screenOff' {
     $pen = New-Pen $ORANGE 15
     $g.DrawArc($pen, 88, 86, 80, 80, -50, 280)
     $g.DrawLine($pen, 128, 74, 128, 118)
+}
+
+# 画面の消えたタブレットと三日月
+Save-Icon 'screenOff' {
+    param($g)
+    Fill-Round $g $SHADE 8 44 240 176 26
+    Fill-Round $g $LIGHT 8 36 240 176 26
+    Fill-Round $g $DARK 24 52 208 144 12
+    $g.FillEllipse((New-Brush $ORANGE), 80, 76, 96, 96)
+    $g.FillEllipse((New-Brush $DARK), 110, 62, 88, 88)
 }
 
 # 重なったページと右向きの矢印

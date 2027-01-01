@@ -10,7 +10,7 @@ using winrt::Windows::Data::Json::JsonValue;
 
 namespace
 {
-    constexpr const wchar_t* KIND_NAMES[] = { L"key", L"modifier", L"launch", L"page", L"pair", L"screenOff", L"url", L"script", L"keyboard" };
+    constexpr const wchar_t* KIND_NAMES[] = { L"key", L"modifier", L"launch", L"page", L"pair", L"screenOff", L"url", L"script", L"keyboard", L"sleep" };
     constexpr const wchar_t* LONG_NAMES[] = { L"none", L"repeat", L"alternate" };
 
     EditAction readAction(const JsonObject& source)
@@ -131,7 +131,7 @@ namespace
         {
             text += L", \"keys\": " + quote(item.main.action.keys);
         }
-        else if (item.kind != ItemKind::ScreenOff && item.kind != ItemKind::Keyboard)
+        else if (item.kind != ItemKind::ScreenOff && item.kind != ItemKind::Keyboard && item.kind != ItemKind::Sleep)
         {
             text += L", \"target\": " + quote(item.target);
         }
@@ -179,6 +179,7 @@ LayoutDocument LayoutDocument::load(const std::string& json)
     document.isLatchEnabled = root.GetNamedBoolean(L"modifierLatch", true);
     document.dimMinutes = static_cast<int>(root.GetNamedNumber(L"dimMinutes", DEFAULT_DIM_MINUTES));
     document.offMinutes = static_cast<int>(root.GetNamedNumber(L"offMinutes", DEFAULT_OFF_MINUTES));
+    document.sleepMinutes = static_cast<int>(root.GetNamedNumber(L"sleepMinutes", DEFAULT_SLEEP_MINUTES));
     document.vibration = static_cast<int>(root.GetNamedNumber(L"vibration", DEFAULT_VIBRATION));
     document.sound = static_cast<int>(root.GetNamedNumber(L"sound", DEFAULT_SOUND));
     int id = 0;
@@ -197,6 +198,7 @@ std::string LayoutDocument::toJson() const
         + L",\n  \"rows\": " + std::to_wstring(rows) + L",\n  \"fixedRow\": " + toText(hasFixedRow) + L",\n  \"autoPage\": " + toText(isAutoPage)
         + L",\n  \"modifierLatch\": " + toText(isLatchEnabled)
         + L",\n  \"dimMinutes\": " + std::to_wstring(dimMinutes) + L",\n  \"offMinutes\": " + std::to_wstring(offMinutes)
+        + L",\n  \"sleepMinutes\": " + std::to_wstring(sleepMinutes)
         + L",\n  \"vibration\": " + std::to_wstring(vibration) + L",\n  \"sound\": " + std::to_wstring(sound) + L",\n  \"fixed\": [" + writeItems(fixed, L"    ") + L"\n  ],\n  \"pages\": [";
     bool isFirst = true;
     for (const EditPage& page : pages)
@@ -436,6 +438,10 @@ bool LayoutDocument::setKind(int page, int id, ItemKind kind)
         if (kind == ItemKind::Keyboard && item->main.label == L"新規")
         {
             item->main.label = L"キーボード";
+        }
+        if (kind == ItemKind::Sleep && item->main.label == L"新規")
+        {
+            item->main.label = L"スリープ";
         }
         item->main.isLabelShown = canShowIcon(kind) && item->main.image.empty();
     }

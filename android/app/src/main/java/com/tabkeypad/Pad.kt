@@ -4,8 +4,8 @@ import android.graphics.Color
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** PCへ送らず、タブレットだけで行う動作 */
-enum class LocalAction { TURN_OFF, OPEN_KEYBOARD, CLOSE_KEYBOARD }
+/** ボタンの押下をPCへ送らず、タブレット側で始める動作 */
+enum class LocalAction { TURN_OFF, SLEEP, OPEN_KEYBOARD, CLOSE_KEYBOARD }
 
 /** 押せるボタン1個の表示内容。キーの割り当てはPC側だけが持つ */
 class PadKey(
@@ -64,6 +64,7 @@ class Pad(
 
         private fun parseAction(json: JSONObject) = when {
             json.optBoolean("off") -> LocalAction.TURN_OFF
+            json.optBoolean("sleep") -> LocalAction.SLEEP
             json.optBoolean("openKeyboard") -> LocalAction.OPEN_KEYBOARD
             json.optBoolean("back") -> LocalAction.CLOSE_KEYBOARD
             else -> null

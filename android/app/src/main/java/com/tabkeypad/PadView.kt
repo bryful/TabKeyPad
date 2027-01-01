@@ -20,7 +20,7 @@ import kotlin.math.min
 @SuppressLint("ViewConstructor")
 class PadView(
     context: Context, private val send: (JSONObject) -> Unit, private val turnOff: () -> Unit,
-    private val giveFeedback: () -> Unit
+    private val sleep: () -> Unit, private val giveFeedback: () -> Unit
 ) : View(context) {
     /** 消灯中は真っ黒にする */
     var isBlank = false
@@ -387,7 +387,7 @@ class PadView(
     private fun press(event: MotionEvent, index: Int) {
         val x = event.getX(index)
         val y = event.getY(index)
-        // タブレットだけで行う動作は、PCにつながっていなくても使える
+        // タブレット側で始める動作は、PCにつながっていなくても使える
         if (!isConnected && targets.none { it.key.action != null && it.contains(x, y) }) {
             return
         }
@@ -416,6 +416,7 @@ class PadView(
         } else if (type == "up") {
             when (key.action) {
                 LocalAction.TURN_OFF -> turnOff()
+                LocalAction.SLEEP -> sleep()
                 LocalAction.OPEN_KEYBOARD -> showKeyboard(true)
                 LocalAction.CLOSE_KEYBOARD -> showKeyboard(false)
             }

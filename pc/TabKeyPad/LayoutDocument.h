@@ -13,7 +13,8 @@ enum class ItemKind
     ScreenOff,
     Url,
     Script,
-    Keyboard
+    Keyboard,
+    Sleep
 };
 
 // 画像がないときに、アイコンを自動で出せる種類か
@@ -79,6 +80,7 @@ struct LayoutDocument
     bool isLatchEnabled = true;
     int dimMinutes = DEFAULT_DIM_MINUTES;
     int offMinutes = DEFAULT_OFF_MINUTES;
+    int sleepMinutes = DEFAULT_SLEEP_MINUTES;
     int vibration = DEFAULT_VIBRATION;
     int sound = DEFAULT_SOUND;
     std::vector<EditItem> fixed;

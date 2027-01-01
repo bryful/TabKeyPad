@@ -177,6 +177,11 @@ namespace
                     button.kind = ButtonKind::ScreenOff;
                     cell.SetNamedValue(L"off", JsonValue::CreateBooleanValue(true));
                 }
+                else if (kind == L"sleep")
+                {
+                    button.kind = ButtonKind::Sleep;
+                    cell.SetNamedValue(L"sleep", JsonValue::CreateBooleanValue(true));
+                }
                 else if (kind == L"keyboard")
                 {
                     button.kind = ButtonKind::Keyboard;
@@ -218,6 +223,7 @@ Layout parseLayout(const std::string& json)
         view.SetNamedValue(L"fixed", readButtons(root.GetNamedArray(L"fixed"), "f", layout));
         put(view, L"dimMinutes", root.HasKey(L"dimMinutes") ? getInteger(root, L"dimMinutes", 0, 1440) : DEFAULT_DIM_MINUTES);
         put(view, L"offMinutes", root.HasKey(L"offMinutes") ? getInteger(root, L"offMinutes", 0, 1440) : DEFAULT_OFF_MINUTES);
+        put(view, L"sleepMinutes", root.HasKey(L"sleepMinutes") ? getInteger(root, L"sleepMinutes", 0, 1440) : DEFAULT_SLEEP_MINUTES);
         put(view, L"vibration", root.HasKey(L"vibration") ? getInteger(root, L"vibration", 0, 3) : DEFAULT_VIBRATION);
         put(view, L"sound", root.HasKey(L"sound") ? getInteger(root, L"sound", 0, 3) : DEFAULT_SOUND);
         layout.isAutoPage = root.GetNamedBoolean(L"autoPage", true);

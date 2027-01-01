@@ -646,6 +646,10 @@ namespace
                 {
                     selectPage(static_cast<int>(message.GetNamedNumber(L"i")));
                 }
+                else if (type == L"sleep" && adb_)
+                {
+                    adb_->sleepTablet();
+                }
                 updateEngineState();
             }
             catch (const winrt::hresult_error& error)

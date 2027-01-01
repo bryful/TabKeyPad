@@ -16,7 +16,7 @@
 
 | 送信元 | メッセージ |
 |---|---|
-| タブレット | `hello`(token), `down`(p, id), `up`(p), `cancel`(p), `page`(i), `ping` |
+| タブレット | `hello`(token), `down`(p, id), `up`(p), `cancel`(p), `page`(i), `sleep`, `ping` |
 | PC | `layout`, `image`(i, data), `page`(i), `mods`(once, locked), `screen`(on), `pong` |
 
 切断、または2秒間の無通信で、PC側は押下中のキーをすべて離す。
@@ -55,7 +55,7 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 
 アイコンを変える場合は、`pc\TabKeyPad\makeIcon.ps1`で`TabKeyPad.ico`を作り直す。タブレット側は`ic_launcher_foreground.xml`と`colors.xml`を同じ見た目に揃える。
 
-画面を消す・ページ移動・フルキーボード・スクリプトのボタンに自動で出すアイコンは、`pc\TabKeyPad\makeButtonIcons.ps1`で`icons`フォルダーに作り直す。画像は`TabKeyPad.exe`に埋め込む。
+画面を消す・スリープ・ページ移動・フルキーボード・スクリプトのボタンに自動で出すアイコンは、`pc\TabKeyPad\makeButtonIcons.ps1`で`icons`フォルダーに作り直す。画像は`TabKeyPad.exe`に埋め込む。
 
 ## 動作確認
 
@@ -80,9 +80,11 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 | `modifierLatch` | 修飾キーのタップを次の1打に効かせ、2回で固定するか (省略時true)。`false`では押している間だけ効く |
 | `dimMinutes` | 触れない時間がこの分数を超えるとタブレットを暗くする (省略時5、0は暗くしない) |
 | `offMinutes` | 触れない時間がこの分数を超えるとタブレットを消灯する (省略時10、0は消灯しない)。画面を黒くして明るさを0にするだけで、端末はスリープさせない |
+| `sleepMinutes` | タブレットを操作しない時間がこの分数を超えるとスリープさせる (省略時180、0はスリープさせない)。タブレットが`sleep`を送り、PCがadbでスリープさせる。未接続のときは画面の点灯維持をやめ、端末の画面消灯の設定に任せる |
 | `vibration` | ボタンを押したときの振動。0:なし、1:弱、2:標準 (省略時)、3:強 |
 | `sound` | ボタンを押したときのクリック音。0:なし、1:小、2:標準 (省略時)、3:大 |
 | `kind`の`screenOff` | タブレットを消灯するボタン。タブレット側だけで処理し、PCへは送らない |
+| `kind`の`sleep` | タブレットをスリープさせるボタン。動作は`sleepMinutes`の時間が過ぎたときと同じ |
 | `kind`の`url` | `target`のURLを既定のブラウザで開くボタン。`https://`は省略でき、読み込み時に補う |
 | `kind`の`script` | `target`の`.ps1`・`.bat`・`.cmd`を実行するボタン。`arguments`は引数、`window`は`hidden` (省略時)・`show`・`keep`。`pwsh.exe`がなければWindows PowerShellを使い、実行ポリシーは変更しない。`hidden`は終了コードが0以外のとき通知する |
 | `kind`の`keyboard` | フルキーボードを開くボタン。開閉はタブレット側だけで行う。キーの配置と割り当てはPC側の`FullKeyboard.cpp`が持ち、`layout`メッセージの`keyboard`で送る |

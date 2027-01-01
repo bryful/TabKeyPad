@@ -247,8 +247,16 @@ namespace
             && LayoutDocument::load(screen.toJson()).toJson() == screen.toJson()
             && parseLayout(screen.toJson()).viewMessage.find("\"openKeyboard\":true") != std::string::npos);
 
+        const int sleep = screen.add(0, 4, 1);
+        verify("スリープの初期値", screen.sleepMinutes == 180 && parseLayout(json).viewMessage.find("\"sleepMinutes\":180") != std::string::npos);
+        screen.sleepMinutes = 60;
+        verify("スリープさせるボタン", screen.setKind(0, sleep, ItemKind::Sleep) && screen.find(0, sleep)->main.label == L"スリープ"
+            && LayoutDocument::load(screen.toJson()).toJson() == screen.toJson() && LayoutDocument::load(screen.toJson()).sleepMinutes == 60
+            && parseLayout(screen.toJson()).viewMessage.find("\"sleep\":true") != std::string::npos
+            && parseLayout(screen.toJson()).viewMessage.find("\"sleepMinutes\":60") != std::string::npos);
+
         LayoutDocument icons = LayoutDocument::load(json);
-        for (const ItemKind kind : { ItemKind::ScreenOff, ItemKind::Page, ItemKind::Keyboard, ItemKind::Script, ItemKind::Modifier })
+        for (const ItemKind kind : { ItemKind::ScreenOff, ItemKind::Page, ItemKind::Keyboard, ItemKind::Script, ItemKind::Sleep, ItemKind::Modifier })
         {
             icons.setKind(0, icons.add(0, static_cast<int>(kind), 1), kind);
         }
@@ -257,7 +265,7 @@ namespace
         {
             sources += image.isIcon && image.source.starts_with(BUILT_IN_ICON) ? image.source.substr(std::size(BUILT_IN_ICON) - 1) + L" " : L"";
         }
-        verify("内蔵アイコン", sources == L"screenOff page keyboard script " && LayoutDocument::load(icons.toJson()).toJson() == icons.toJson());
+        verify("内蔵アイコン", sources == L"screenOff page keyboard script sleep " && LayoutDocument::load(icons.toJson()).toJson() == icons.toJson());
 
         const int free = document.add(0, 0, 1);
         verify("追加", free != 0 && document.add(0, 0, 1) == 0 && document.add(0, 12, 1) == 0);

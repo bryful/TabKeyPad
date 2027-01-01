@@ -5,6 +5,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -63,7 +64,7 @@ private:
     void arrange();
     void showProperties();
     void setCombo(HWND combo, const std::vector<std::wstring>& items, int selected);
-    void showMinutes(int id, int minutes, const wchar_t* never);
+    void showMinutes(int id, std::span<const int> choices, int minutes, const wchar_t* never);
     void handleCommand(int id, int code);
     void handleEdit(int id);
     void handleCombo(int id);

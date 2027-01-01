@@ -12,7 +12,8 @@ enum class ButtonKind
     Page,
     Script,
     ScreenOff, // タブレットの画面を消す。処理はタブレット側だけで行う
-    Keyboard   // フルキーボードを開く。処理はタブレット側だけで行う
+    Keyboard,  // フルキーボードを開く。処理はタブレット側だけで行う
+    Sleep      // タブレットをスリープさせる。タブレットから要求が届く
 };
 
 enum class LongPress
@@ -74,6 +75,7 @@ struct Layout
 
 constexpr int DEFAULT_DIM_MINUTES = 5; // タブレットを暗くするまでの時間。0は暗くしない
 constexpr int DEFAULT_OFF_MINUTES = 10; // タブレットを消灯するまでの時間。0は消灯しない
+constexpr int DEFAULT_SLEEP_MINUTES = 180; // タブレットをスリープさせるまでの時間。0はスリープさせない
 constexpr int DEFAULT_VIBRATION = 2; // ボタンを押したときの振動。0:なし 1:弱 2:標準 3:強
 constexpr int DEFAULT_SOUND = 2; // ボタンを押したときのクリック音。0:なし 1:小 2:標準 3:大
 

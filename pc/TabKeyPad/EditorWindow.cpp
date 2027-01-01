@@ -41,13 +41,19 @@ namespace
     constexpr unsigned ACCENT = 0xffff5a36;
 
     constexpr int MINUTES[] = { 0, 1, 3, 5, 10, 30 };
+    constexpr int SLEEP_MINUTES[] = { 0, 30, 60, 120, 180, 360, 720 };
+
+    std::wstring minutesText(int minutes)
+    {
+        return (minutes % 60 == 0 ? std::to_wstring(minutes / 60) + L"時間" : std::to_wstring(minutes) + L"分") + L"触れなかったら";
+    }
 
     enum Command
     {
         ROW_BACK = 90,
         ROW_KIND = 100, ROW_PART, ROW_LABEL, ROW_KEYS, ROW_LONG, ROW_ALTERNATE, ROW_TARGET, ROW_SIZE, ROW_DIRECTION,
         ROW_SWAP, ROW_COLOR, ROW_IMAGE, ROW_SHOW_LABEL, ROW_ICON, ROW_DELETE,
-        ROW_PAGE_NAME, ROW_PAGE_APP, ROW_AUTO_PAGE, ROW_FIXED_ROW, ROW_DIM, ROW_OFF, ROW_VIBRATION, ROW_SOUND, ROW_ARGUMENTS, ROW_WINDOW, ROW_LATCH,
+        ROW_PAGE_NAME, ROW_PAGE_APP, ROW_AUTO_PAGE, ROW_FIXED_ROW, ROW_DIM, ROW_OFF, ROW_VIBRATION, ROW_SOUND, ROW_ARGUMENTS, ROW_WINDOW, ROW_LATCH, ROW_SLEEP,
         BUTTON_KEYS = 200, BUTTON_ALTERNATE, BUTTON_TARGET, BUTTON_NO_IMAGE, BUTTON_PAGE_APP,
         COMMAND_SAVE = 300, COMMAND_CLOSE, COMMAND_UNDO, COMMAND_REDO, COMMAND_COPY, COMMAND_PASTE, COMMAND_DELETE, COMMAND_DEFAULT,
         COMMAND_ADD_PAGE, COMMAND_DELETE_PAGE, COMMAND_PAGE_LEFT, COMMAND_PAGE_RIGHT, COMMAND_SETTINGS,
@@ -509,6 +515,7 @@ void EditorWindow::createControls()
     makeRow(nullptr, WC_BUTTONW, BS_AUTOCHECKBOX, ROW_LATCH, L"Shiftなどをタップで効かせる・固定する");
     makeRow(L"使っていないときにタブレットを暗くする", WC_COMBOBOXW, COMBO, ROW_DIM);
     makeRow(L"使っていないときにタブレットの画面を消す", WC_COMBOBOXW, COMBO, ROW_OFF);
+    makeRow(L"使っていないときにタブレットをスリープさせる", WC_COMBOBOXW, COMBO, ROW_SLEEP);
     makeRow(L"ボタンを押したときの振動", WC_COMBOBOXW, COMBO, ROW_VIBRATION);
     makeRow(L"ボタンを押したときのクリック音", WC_COMBOBOXW, COMBO, ROW_SOUND);
 
@@ -572,7 +579,7 @@ void EditorWindow::arrange()
             MoveWindow(row.label, left, y, width, scale(17), TRUE);
             y += scale(18);
         }
-        const bool isCombo = id == ROW_KIND || id == ROW_PART || id == ROW_LONG || id == ROW_SIZE || id == ROW_DIRECTION || id == ROW_DIM || id == ROW_OFF || id == ROW_VIBRATION || id == ROW_SOUND || id == ROW_WINDOW;
+        const bool isCombo = id == ROW_KIND || id == ROW_PART || id == ROW_LONG || id == ROW_SIZE || id == ROW_DIRECTION || id == ROW_DIM || id == ROW_OFF || id == ROW_SLEEP || id == ROW_VIBRATION || id == ROW_SOUND || id == ROW_WINDOW;
         MoveWindow(row.control, left, y, row.button != nullptr && row.isButtonVisible ? width - buttonWidth - scale(6) : width, isCombo ? scale(240) : height, TRUE);
         if (row.button != nullptr)
         {
@@ -594,17 +601,17 @@ void EditorWindow::setCombo(HWND combo, const std::vector<std::wstring>& items, 
     SendMessageW(combo, CB_SETCURSEL, selected, 0);
 }
 
-void EditorWindow::showMinutes(int id, int minutes, const wchar_t* never)
+void EditorWindow::showMinutes(int id, std::span<const int> choices, int minutes, const wchar_t* never)
 {
     std::vector<std::wstring> items;
-    for (const int value : MINUTES)
+    for (const int value : choices)
     {
-        items.push_back(value == 0 ? never : std::to_wstring(value) + L"分触れなかったら");
+        items.push_back(value == 0 ? never : minutesText(value));
     }
-    const int selected = static_cast<int>(std::find(std::begin(MINUTES), std::end(MINUTES), minutes) - std::begin(MINUTES));
-    if (selected == static_cast<int>(std::size(MINUTES)))
+    const int selected = static_cast<int>(std::find(choices.begin(), choices.end(), minutes) - choices.begin());
+    if (selected == static_cast<int>(choices.size()))
     {
-        items.push_back(std::to_wstring(minutes) + L"分触れなかったら");
+        items.push_back(minutesText(minutes));
     }
     setCombo(rows_[id].control, items, selected);
 }
@@ -636,7 +643,7 @@ void EditorWindow::showProperties()
         const bool isScript = item->kind == ItemKind::Script;
         visible[ROW_BACK] = true;
         visible[ROW_KIND] = true;
-        setCombo(rows_[ROW_KIND].control, { L"キー・ショートカット", L"修飾キー", L"アプリの切替・起動", L"ページ移動", L"UP/DOWN組（同時押しでクリック）", L"タブレットの画面を消す", L"URLをブラウザで開く", L"スクリプトを実行", L"フルキーボードを開く" }, static_cast<int>(item->kind));
+        setCombo(rows_[ROW_KIND].control, { L"キー・ショートカット", L"修飾キー", L"アプリの切替・起動", L"ページ移動", L"UP/DOWN組（同時押しでクリック）", L"タブレットの画面を消す", L"URLをブラウザで開く", L"スクリプトを実行", L"フルキーボードを開く", L"タブレットをスリープさせる" }, static_cast<int>(item->kind));
         visible[ROW_PART] = isPair;
         setCombo(rows_[ROW_PART].control, { L"UP", L"DOWN", L"同時押し（クリック）" }, part_);
         visible[ROW_LABEL] = part != nullptr;
@@ -682,7 +689,7 @@ void EditorWindow::showProperties()
     }
     else
     {
-        for (const int id : { ROW_PAGE_NAME, ROW_PAGE_APP, ROW_AUTO_PAGE, ROW_FIXED_ROW, ROW_LATCH, ROW_DIM, ROW_OFF, ROW_VIBRATION, ROW_SOUND })
+        for (const int id : { ROW_PAGE_NAME, ROW_PAGE_APP, ROW_AUTO_PAGE, ROW_FIXED_ROW, ROW_LATCH, ROW_DIM, ROW_OFF, ROW_SLEEP, ROW_VIBRATION, ROW_SOUND })
         {
             visible[id] = true;
         }
@@ -691,8 +698,9 @@ void EditorWindow::showProperties()
         setCheck(ROW_AUTO_PAGE, document_.isAutoPage);
         setCheck(ROW_FIXED_ROW, document_.hasFixedRow);
         setCheck(ROW_LATCH, document_.isLatchEnabled);
-        showMinutes(ROW_DIM, document_.dimMinutes, L"暗くしない");
-        showMinutes(ROW_OFF, document_.offMinutes, L"消さない");
+        showMinutes(ROW_DIM, MINUTES, document_.dimMinutes, L"暗くしない");
+        showMinutes(ROW_OFF, MINUTES, document_.offMinutes, L"消さない");
+        showMinutes(ROW_SLEEP, SLEEP_MINUTES, document_.sleepMinutes, L"スリープさせない");
         setCombo(rows_[ROW_VIBRATION].control, { L"なし", L"弱", L"標準", L"強" }, document_.vibration);
         setCombo(rows_[ROW_SOUND].control, { L"なし", L"小", L"標準", L"大" }, document_.sound);
     }
@@ -724,7 +732,7 @@ void EditorWindow::handleCommand(int id, int code)
         }
         return;
     }
-    if (id == ROW_KIND || id == ROW_PART || id == ROW_LONG || id == ROW_SIZE || id == ROW_DIRECTION || id == ROW_DIM || id == ROW_OFF || id == ROW_VIBRATION || id == ROW_SOUND || id == ROW_WINDOW)
+    if (id == ROW_KIND || id == ROW_PART || id == ROW_LONG || id == ROW_SIZE || id == ROW_DIRECTION || id == ROW_DIM || id == ROW_OFF || id == ROW_SLEEP || id == ROW_VIBRATION || id == ROW_SOUND || id == ROW_WINDOW)
     {
         if (code == CBN_SELCHANGE)
         {
@@ -948,6 +956,16 @@ void EditorWindow::handleCombo(int id)
         {
             beginChange();
             (id == ROW_DIM ? document_.dimMinutes : document_.offMinutes) = MINUTES[index];
+            endChange();
+        }
+        return;
+    }
+    if (id == ROW_SLEEP)
+    {
+        if (index >= 0 && index < static_cast<int>(std::size(SLEEP_MINUTES)))
+        {
+            beginChange();
+            document_.sleepMinutes = SLEEP_MINUTES[index];
             endChange();
         }
         return;

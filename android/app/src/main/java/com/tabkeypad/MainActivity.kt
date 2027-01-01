@@ -7,6 +7,7 @@ import android.media.AudioManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.util.Base64
@@ -23,8 +24,11 @@ class MainActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private val dim = Runnable { setBrightness(DIM_BRIGHTNESS) }
     private val off = Runnable(::turnOff)
+    private val sleep = Runnable(::startSleep)
     private var dimMinutes = DEFAULT_DIM_MINUTES
     private var offMinutes = DEFAULT_OFF_MINUTES
+    private var sleepMinutes = DEFAULT_SLEEP_MINUTES
+    private var lastOperation = 0L
     private var vibration = DEFAULT_VIBRATION
     private var sound = DEFAULT_SOUND
     private var isTouching = false
@@ -33,8 +37,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        view = PadView(this, { connection?.send(it) }, ::turnOff, ::giveFeedback)
+        view = PadView(this, { connection?.send(it) }, ::turnOff, ::startSleep, ::giveFeedback)
         setContentView(view)
         // 最初の1打から遅れずに鳴らす
         getSystemService(AudioManager::class.java).loadSoundEffects()
@@ -52,6 +55,7 @@ class MainActivity : Activity() {
         connection = Connection(token, ::handleMessage, view::showDisconnected)
         isTouching = false
         isIgnoringTouch = false
+        countOperation()
         wake()
     }
 
@@ -62,6 +66,7 @@ class MainActivity : Activity() {
         view.showDisconnected()
         handler.removeCallbacks(dim)
         handler.removeCallbacks(off)
+        handler.removeCallbacks(sleep)
         super.onPause()
     }
 
@@ -72,10 +77,12 @@ class MainActivity : Activity() {
                 isTouching = true
                 // 消灯中はボタンが見えないので、最初の1打は画面を戻すだけにする
                 isIgnoringTouch = isOff
+                countOperation()
                 wake()
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 isTouching = false
+                countOperation()
                 if (!isOff) {
                     wake()
                 }
@@ -88,6 +95,7 @@ class MainActivity : Activity() {
     private fun wake() {
         isOff = false
         view.isBlank = false
+        setKeepScreenOn(true)
         setBrightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE)
         handler.removeCallbacks(dim)
         handler.removeCallbacks(off)
@@ -109,6 +117,34 @@ class MainActivity : Activity() {
         isOff = true
         view.isBlank = true
         setBrightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_OFF)
+    }
+
+    /** スリープまでの時間は、ページの自動切り替えなどでは延ばさず、タブレットの操作だけで数え直す */
+    private fun countOperation() {
+        lastOperation = SystemClock.uptimeMillis()
+        scheduleSleep()
+    }
+
+    private fun scheduleSleep() {
+        handler.removeCallbacks(sleep)
+        if (!isTouching && sleepMinutes > 0) {
+            handler.postAtTime(sleep, lastOperation + sleepMinutes * 60_000L)
+        }
+    }
+
+    /** アプリからは直接スリープできないためPCに頼む。つながっていなければ、端末の画面消灯の設定時間でスリープする */
+    private fun startSleep() {
+        handler.removeCallbacks(sleep)
+        turnOff()
+        setKeepScreenOn(false)
+        connection?.send(JSONObject().put("t", "sleep"))
+    }
+
+    private fun setKeepScreenOn(isOn: Boolean) {
+        val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        if ((window.attributes.flags and flag != 0) != isOn) {
+            window.setFlags(if (isOn) flag else 0, flag)
+        }
     }
 
     /** 強弱を変えられない端末が多いため、長さで差をつける */
@@ -167,6 +203,8 @@ class MainActivity : Activity() {
                     view.showPad(Pad.parse(message))
                     dimMinutes = message.optInt("dimMinutes", DEFAULT_DIM_MINUTES)
                     offMinutes = message.optInt("offMinutes", DEFAULT_OFF_MINUTES)
+                    sleepMinutes = message.optInt("sleepMinutes", DEFAULT_SLEEP_MINUTES)
+                    scheduleSleep()
                     vibration = message.optInt("vibration", DEFAULT_VIBRATION)
                     sound = message.optInt("sound", DEFAULT_SOUND)
                     wakeUnlessOff()
@@ -176,7 +214,12 @@ class MainActivity : Activity() {
                     view.showPage(message.getInt("i"))
                     wakeUnlessOff()
                 }
-                "screen" -> if (message.getBoolean("on")) wake() else turnOff()
+                "screen" -> if (message.getBoolean("on")) {
+                    countOperation()
+                    wake()
+                } else {
+                    turnOff()
+                }
                 "mods" -> view.showModifiers(message.getJSONArray("once").strings(), message.getJSONArray("locked").strings())
             }
         } catch (error: JSONException) {
@@ -200,6 +243,7 @@ class MainActivity : Activity() {
         const val TOKEN = "token"
         const val DEFAULT_DIM_MINUTES = 5
         const val DEFAULT_OFF_MINUTES = 10
+        const val DEFAULT_SLEEP_MINUTES = 180
         const val DEFAULT_VIBRATION = 2
         val VIBRATION_TIMES = longArrayOf(80, 120, 200)
         const val DEFAULT_SOUND = 2
