@@ -16,8 +16,10 @@
 
 | 送信元 | メッセージ |
 |---|---|
-| タブレット | `hello`(token), `down`(p, id), `up`(p), `cancel`(p), `page`(i), `sleep`, `ping` |
-| PC | `layout`, `image`(i, data), `page`(i), `mods`(once, locked), `screen`(on), `pong` |
+| タブレット | `hello`(token), `down`(p, id), `up`(p), `cancel`(p), `page`(i, n), `sleep`, `ping` |
+| PC | `layout`, `image`(i, data), `page`(i, n), `mods`(once, locked), `screen`(on), `pong` |
+
+`page`の`n`はページ要求の番号。PCは最後に処理した番号を返し、タブレットは最後に送った番号が返るまでキー入力を止める。`n`がない`page`を受け取ったタブレットは、番号を見ずに入力を再開する (1.0.1以前のPC用)。
 
 切断、または2秒間の無通信で、PC側は押下中のキーをすべて離す。
 

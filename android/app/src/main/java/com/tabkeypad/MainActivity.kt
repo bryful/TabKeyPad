@@ -211,7 +211,7 @@ class MainActivity : Activity() {
                 }
                 "image" -> showImage(message)
                 "page" -> {
-                    view.showPage(message.getInt("i"))
+                    view.showPage(message.getInt("i"), if (message.has("n")) message.getInt("n") else null)
                     wakeUnlessOff()
                 }
                 "screen" -> if (message.getBoolean("on")) {

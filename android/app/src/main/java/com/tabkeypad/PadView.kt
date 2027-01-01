@@ -57,6 +57,7 @@ class PadView(
     private var isConnected = false
     private var isKeyboardShown = false
     private var isPagePending = false // ページの切り替えを要求し、PCの応答を待っている
+    private var pageRequest = 0 // 最後に送ったページ要求の番号
     private var onceKeys = emptySet<String>()
     private var lockedKeys = emptySet<String>()
 
@@ -72,7 +73,6 @@ class PadView(
         page = page.coerceIn(newPad.pages.indices)
         isKeyboardShown = isKeyboardShown && newPad.keyboard != null
         isConnected = true
-        isPagePending = false
         arrange()
     }
 
@@ -81,8 +81,12 @@ class PadView(
         invalidate()
     }
 
-    fun showPage(index: Int) {
-        isPagePending = false
+    /** requestはPCが最後に処理したページ要求の番号。番号を送らない旧版のPCではnull */
+    fun showPage(index: Int, request: Int?) {
+        // 連続で切り替えたときは、最後の要求が処理されるまで待つ
+        if (request == null || request == pageRequest) {
+            isPagePending = false
+        }
         val count = pad?.pages?.size ?: return
         if (index in 0 until count) {
             page = index
@@ -102,8 +106,12 @@ class PadView(
     }
 
     private fun requestPage(index: Int) {
+        if (!isConnected) {
+            return // 切断時にPC側の状態は戻っており、応答も届かない
+        }
         isPagePending = true
-        send(JSONObject().put("t", "page").put("i", index))
+        pageRequest++
+        send(JSONObject().put("t", "page").put("i", index).put("n", pageRequest))
     }
 
     fun showModifiers(once: Set<String>, locked: Set<String>) {

@@ -599,6 +599,7 @@ namespace
 
         void handleConnected()
         {
+            pageRequest_ = 0;
             sendLayout();
             setStatus(L"タブレット接続中");
         }
@@ -644,6 +645,7 @@ namespace
                 }
                 else if (type == L"page")
                 {
+                    pageRequest_ = static_cast<int>(message.GetNamedNumber(L"n", 0));
                     selectPage(static_cast<int>(message.GetNamedNumber(L"i")));
                 }
                 else if (type == L"sleep" && adb_)
@@ -691,13 +693,14 @@ namespace
             {
                 engine_.releaseAll();
                 page_ = index;
-                sendPage();
             }
+            // タブレットが応答を待ち続けないよう、範囲外の要求にも今のページを返す
+            sendPage();
         }
 
         void sendPage()
         {
-            server_.send(R"({"t":"page","i":)" + std::to_string(page_) + "}");
+            server_.send(R"({"t":"page","i":)" + std::to_string(page_) + R"(,"n":)" + std::to_string(pageRequest_) + "}");
         }
 
         void updateEngineState()
@@ -766,6 +769,7 @@ namespace
         bool isClicking_ = false;
         bool isTimerRunning_ = false;
         int page_ = 0;
+        int pageRequest_ = 0; // 最後に処理した、タブレットからのページ要求の番号
         std::unique_ptr<EditorWindow> editor_;
         std::unique_ptr<AdbMonitor> adb_;
     };
