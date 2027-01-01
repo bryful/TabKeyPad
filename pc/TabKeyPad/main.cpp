@@ -606,6 +606,7 @@ namespace
 
         void sendLayout()
         {
+            ++pageVersion_;
             server_.send(layout_.viewMessage);
             for (size_t i = 0; i < images_.size(); ++i)
             {
@@ -637,7 +638,11 @@ namespace
                 }
                 else if (type == L"down")
                 {
-                    press(static_cast<int>(message.GetNamedNumber(L"p")), winrt::to_string(message.GetNamedString(L"id")));
+                    // 切り替え前のページで押されたキーは実行しない。番号を送らない旧版のタブレットでは確かめられない
+                    if (static_cast<int>(message.GetNamedNumber(L"v", pageVersion_)) == pageVersion_)
+                    {
+                        press(static_cast<int>(message.GetNamedNumber(L"p")), winrt::to_string(message.GetNamedString(L"id")));
+                    }
                 }
                 else if (type == L"up" || type == L"cancel")
                 {
@@ -693,6 +698,7 @@ namespace
             {
                 engine_.releaseAll();
                 page_ = index;
+                ++pageVersion_;
             }
             // タブレットが応答を待ち続けないよう、範囲外の要求にも今のページを返す
             sendPage();
@@ -700,7 +706,7 @@ namespace
 
         void sendPage()
         {
-            server_.send(R"({"t":"page","i":)" + std::to_string(page_) + R"(,"n":)" + std::to_string(pageRequest_) + "}");
+            server_.send(R"({"t":"page","i":)" + std::to_string(page_) + R"(,"n":)" + std::to_string(pageRequest_) + R"(,"v":)" + std::to_string(pageVersion_) + "}");
         }
 
         void updateEngineState()
@@ -770,6 +776,7 @@ namespace
         bool isTimerRunning_ = false;
         int page_ = 0;
         int pageRequest_ = 0; // 最後に処理した、タブレットからのページ要求の番号
+        int pageVersion_ = 0; // ページの切り替えとレイアウトの送信のたびに増やす
         std::unique_ptr<EditorWindow> editor_;
         std::unique_ptr<AdbMonitor> adb_;
     };
