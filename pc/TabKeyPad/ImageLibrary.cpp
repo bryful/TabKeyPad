@@ -2,6 +2,7 @@
 #include "AppSwitcher.h"
 #include "ImageLoader.h"
 #include <windows.h>
+#include <shellapi.h>
 #include <shlwapi.h>
 #include <algorithm>
 #include <fstream>
@@ -20,6 +21,25 @@ bool isImageFile(const std::filesystem::path& path)
     return false;
 }
 
+namespace
+{
+    std::vector<std::filesystem::path> imageFiles(const std::filesystem::path& folder)
+    {
+        std::vector<std::filesystem::path> files;
+        if (std::filesystem::is_directory(folder))
+        {
+            for (const auto& entry : std::filesystem::directory_iterator(folder))
+            {
+                if (entry.is_regular_file() && isImageFile(entry.path()))
+                {
+                    files.push_back(entry.path());
+                }
+            }
+        }
+        return files;
+    }
+}
+
 bool isSameFile(const std::filesystem::path& a, const std::filesystem::path& b)
 {
     std::error_code error;
@@ -35,17 +55,7 @@ bool isSameFile(const std::filesystem::path& a, const std::filesystem::path& b)
 
 std::vector<std::wstring> listImages(const std::filesystem::path& folder)
 {
-    std::vector<std::filesystem::path> files;
-    if (std::filesystem::is_directory(folder))
-    {
-        for (const auto& entry : std::filesystem::directory_iterator(folder))
-        {
-            if (entry.is_regular_file() && isImageFile(entry.path()))
-            {
-                files.push_back(entry.path());
-            }
-        }
-    }
+    std::vector<std::filesystem::path> files = imageFiles(folder);
     // 拡張子を除いて比べ、"Copy"を"Copy-2"より先にする
     std::sort(files.begin(), files.end(), [](const auto& a, const auto& b)
     {
@@ -61,6 +71,38 @@ std::vector<std::wstring> listImages(const std::filesystem::path& folder)
         }
     }
     return names;
+}
+
+std::vector<std::wstring> findSameImages(const std::filesystem::path& folder, const std::wstring& name)
+{
+    std::vector<std::wstring> names;
+    for (const auto& file : imageFiles(folder))
+    {
+        if (isSameFile(folder / name, file))
+        {
+            names.push_back(file.filename());
+        }
+    }
+    return names;
+}
+
+bool moveToRecycleBin(const std::filesystem::path& folder, const std::vector<std::wstring>& names)
+{
+    if (names.empty())
+    {
+        return false;
+    }
+    // パスを'\0'で区切って並べ、最後にもう1つ'\0'を置く
+    std::wstring paths;
+    for (const std::wstring& name : names)
+    {
+        paths += (folder / name).wstring() + L'\0';
+    }
+    SHFILEOPSTRUCTW operation{};
+    operation.wFunc = FO_DELETE;
+    operation.pFrom = paths.c_str();
+    operation.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI;
+    return SHFileOperationW(&operation) == 0 && !operation.fAnyOperationsAborted;
 }
 
 std::wstring addToLibrary(const std::filesystem::path& folder, const std::filesystem::path& path)

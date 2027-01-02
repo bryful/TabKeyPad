@@ -98,6 +98,9 @@ struct LayoutDocument
     static LayoutDocument load(const std::string& json);
     std::string toJson() const;
 
+    // ボタンに付けた画像のファイル名。重複することがある
+    std::vector<std::wstring> usedImages() const;
+
     std::vector<EditItem*> visibleItems(int page);
     int hiddenCount(int page) const;
     EditItem* find(int page, int id);

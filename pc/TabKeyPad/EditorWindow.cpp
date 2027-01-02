@@ -1553,7 +1553,15 @@ void EditorWindow::chooseImage()
     {
         return;
     }
-    const std::wstring name = pickImage(instance_, window_, imageFolder_, selectedPart()->image);
+    // 保存せずに閉じても困らないよう、保存済みの配置で使っている画像も消させない
+    std::vector<std::wstring> used = document_.usedImages();
+    const std::vector<std::wstring> saved = LayoutDocument::load(savedJson_).usedImages();
+    used.insert(used.end(), saved.begin(), saved.end());
+    const std::wstring name = pickImage(instance_, window_, imageFolder_, selectedPart()->image, std::move(used));
+    // 削除した画像と同じ名前で、別の画像が登録されることがある
+    std::erase_if(images_, [](const auto& item) { return !item.first.second; });
+    cutouts_.clear();
+    InvalidateRect(canvas_, nullptr, FALSE);
     if (!name.empty())
     {
         useImage(name);

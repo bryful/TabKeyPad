@@ -1,4 +1,5 @@
 #include "ImagePicker.h"
+#include "AppSwitcher.h"
 #include "ImageLibrary.h"
 #include "ImageLoader.h"
 #include "resource.h"
@@ -29,6 +30,7 @@ namespace
     {
         std::filesystem::path folder;
         std::wstring selected;
+        std::vector<std::wstring> used;
         std::vector<std::wstring> names; // 一覧と同じ並び
     };
 
@@ -64,7 +66,9 @@ namespace
 
     void updateButton(HWND dialog)
     {
-        EnableWindow(GetDlgItem(dialog, IDOK), ListView_GetSelectedCount(GetDlgItem(dialog, IDC_IMAGE_LIST)) > 0);
+        const BOOL isSelected = ListView_GetSelectedCount(GetDlgItem(dialog, IDC_IMAGE_LIST)) > 0;
+        EnableWindow(GetDlgItem(dialog, IDOK), isSelected);
+        EnableWindow(GetDlgItem(dialog, IDC_DELETE_IMAGE), isSelected);
     }
 
     void fillList(HWND dialog, Picker& picker)
@@ -164,6 +168,42 @@ namespace
         }
     }
 
+    void deleteImage(HWND dialog, Picker& picker)
+    {
+        const int index = ListView_GetNextItem(GetDlgItem(dialog, IDC_IMAGE_LIST), -1, LVNI_SELECTED);
+        if (index < 0)
+        {
+            return;
+        }
+        const std::wstring title = std::filesystem::path(picker.names[index]).stem();
+        // 一覧では1つにまとめているため、内容が同じファイルも一緒に扱う
+        const std::vector<std::wstring> names = findSameImages(picker.folder, picker.names[index]);
+        const bool isUsed = std::any_of(names.begin(), names.end(), [&picker](const std::wstring& name)
+        {
+            return std::any_of(picker.used.begin(), picker.used.end(), [&name](const std::wstring& used) { return isSameName(used, name); });
+        });
+        if (isUsed)
+        {
+            MessageBoxW(dialog, (L"「" + title + L"」はボタンで使っているため、削除できません。\n\n削除するには、すべてのページのボタンから画像を外し、「保存してタブレットに反映」を押してください。").c_str(),
+                L"画像を選ぶ", MB_ICONINFORMATION);
+            return;
+        }
+        if (MessageBoxW(dialog, (L"「" + title + L"」を一覧から削除しますか？\n\nファイルはごみ箱へ移動します。").c_str(), L"画像を選ぶ", MB_OKCANCEL | MB_ICONQUESTION) != IDOK)
+        {
+            return;
+        }
+        const bool isDeleted = moveToRecycleBin(picker.folder, names);
+        // 続けて操作できるよう、隣の画像を選んでおく
+        const size_t next = static_cast<size_t>(index) + 1 < picker.names.size() ? index + 1 : index - 1;
+        picker.selected = !isDeleted ? picker.names[index] : next < picker.names.size() ? picker.names[next] : L"";
+        fillList(dialog, picker);
+        SetFocus(GetDlgItem(dialog, IDC_IMAGE_LIST)); // 無効になったボタンにフォーカスを残さない
+        if (!isDeleted)
+        {
+            MessageBoxW(dialog, (L"「" + title + L"」を削除できませんでした。ほかのアプリで開いていないか確認してください。").c_str(), L"画像を選ぶ", MB_ICONWARNING);
+        }
+    }
+
     void accept(HWND dialog, Picker& picker)
     {
         const int index = ListView_GetNextItem(GetDlgItem(dialog, IDC_IMAGE_LIST), -1, LVNI_SELECTED);
@@ -191,6 +231,9 @@ namespace
             case IDC_ADD_IMAGE:
                 addFiles(dialog, *picker);
                 return TRUE;
+            case IDC_DELETE_IMAGE:
+                deleteImage(dialog, *picker);
+                return TRUE;
             case IDOK:
                 accept(dialog, *picker);
                 return TRUE;
@@ -210,6 +253,10 @@ namespace
                 {
                     accept(dialog, *picker);
                 }
+                else if (header.code == LVN_KEYDOWN && reinterpret_cast<const NMLVKEYDOWN*>(lParam)->wVKey == VK_DELETE)
+                {
+                    deleteImage(dialog, *picker);
+                }
             }
             break;
         }
@@ -217,9 +264,9 @@ namespace
     }
 }
 
-std::wstring pickImage(HINSTANCE instance, HWND owner, const std::filesystem::path& folder, const std::wstring& current)
+std::wstring pickImage(HINSTANCE instance, HWND owner, const std::filesystem::path& folder, const std::wstring& current, std::vector<std::wstring> used)
 {
-    Picker picker{ folder, current, {} };
+    Picker picker{ folder, current, std::move(used), {} };
     const INT_PTR result = DialogBoxParamW(instance, MAKEINTRESOURCEW(IDD_IMAGE_PICKER), owner, pickerProc, reinterpret_cast<LPARAM>(&picker));
     return result == IDOK ? picker.selected : std::wstring();
 }

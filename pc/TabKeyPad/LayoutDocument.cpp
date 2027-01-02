@@ -192,6 +192,31 @@ LayoutDocument LayoutDocument::load(const std::string& json)
     return document;
 }
 
+std::vector<std::wstring> LayoutDocument::usedImages() const
+{
+    std::vector<std::wstring> names;
+    const auto collect = [&names](const std::vector<EditItem>& items)
+    {
+        for (const EditItem& item : items)
+        {
+            const bool isPair = item.kind == ItemKind::Pair;
+            for (const EditPart* part : { isPair ? &item.up : &item.main, isPair ? &item.down : &item.main })
+            {
+                if (!part->image.empty())
+                {
+                    names.push_back(part->image);
+                }
+            }
+        }
+    };
+    collect(fixed);
+    for (const EditPage& page : pages)
+    {
+        collect(page.items);
+    }
+    return names;
+}
+
 std::string LayoutDocument::toJson() const
 {
     std::wstring text = L"{\n  \"version\": 1,\n  \"cell\": " + std::to_wstring(cell) + L",\n  \"columns\": " + std::to_wstring(columns)

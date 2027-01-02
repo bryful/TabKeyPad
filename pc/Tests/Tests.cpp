@@ -6,6 +6,7 @@
 #include "../TabKeyPad/ScriptRunner.h"
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Data.Json.h>
+#include <algorithm>
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -284,6 +285,17 @@ namespace
         screen.find(0, click)->main.label = L"決定";
         verify("付けた名前は変えない", screen.setKind(0, click, ItemKind::LeftClick) && screen.find(0, click)->main.label == L"決定");
 
+        LayoutDocument pictures = LayoutDocument::load(json);
+        const size_t initialCount = pictures.usedImages().size();
+        pictures.find(0, pictures.add(0, 0, 1))->main.image = L"a.png";
+        const int pictured = pictures.add(0, 2, 1);
+        pictures.setKind(0, pictured, ItemKind::Pair);
+        pictures.find(0, pictured)->up.image = L"b.png";
+        pictures.find(0, pictured)->down.image = L"c.png";
+        const std::vector<std::wstring> used = LayoutDocument::load(pictures.toJson()).usedImages();
+        const auto isUsed = [&used](const wchar_t* name) { return std::find(used.begin(), used.end(), name) != used.end(); };
+        verify("使っている画像", used.size() >= initialCount + 3 && isUsed(L"a.png") && isUsed(L"b.png") && isUsed(L"c.png"));
+
         LayoutDocument icons = LayoutDocument::load(json);
         int column = 0;
         for (const ItemKind kind : { ItemKind::ScreenOff, ItemKind::Page, ItemKind::Keyboard, ItemKind::Script, ItemKind::Sleep, ItemKind::Modifier, ItemKind::LeftClick, ItemKind::RightClick, ItemKind::MiddleClick })
@@ -487,6 +499,9 @@ namespace
             names += name + L" ";
         }
         check("重複は一覧で1つにまとめる", names, L"Copy.png Copy-2.png ");
+        std::vector<std::wstring> same = findSameImages(folder, L"Copy.png");
+        std::sort(same.begin(), same.end());
+        check("削除するときは重複もまとめる", same.size() == 2 && same[0] == L"Copy-3.png" && same[1] == L"Copy.png" && findSameImages(folder, L"なし.png").empty() ? L"ok" : L"ng", L"ok");
         std::ofstream(other / L"broken.png") << "a";
         bool isRejected = false;
         try
