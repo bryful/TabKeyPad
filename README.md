@@ -28,7 +28,7 @@ Wi-Fiは使わず、USBケーブルだけで通信します。
 
 ## 準備
 
-[ダウンロードページ](https://github.com/bryful/TabKeyPad/releases/latest)から`TabKeyPad-1.0.3.zip`をダウンロードして展開します。中にPC用の`TabKeyPad.exe`とタブレット用の`TabKeyPad.apk`が入っています。
+[ダウンロードページ](https://github.com/bryful/TabKeyPad/releases/latest)から`TabKeyPad-1.0.4.zip`をダウンロードして展開します。中にPC用の`TabKeyPad.exe`とタブレット用の`TabKeyPad.apk`が入っています。
 
 ### 1. タブレットのUSBデバッグをオンにする
 
