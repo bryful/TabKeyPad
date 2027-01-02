@@ -14,13 +14,21 @@ enum class ItemKind
     Url,
     Script,
     Keyboard,
-    Sleep
+    Sleep,
+    LeftClick,
+    RightClick,
+    MiddleClick
 };
+
+constexpr bool isClick(ItemKind kind)
+{
+    return kind == ItemKind::LeftClick || kind == ItemKind::RightClick || kind == ItemKind::MiddleClick;
+}
 
 // 画像がないときに、アイコンを自動で出せる種類か
 constexpr bool canShowIcon(ItemKind kind)
 {
-    return kind != ItemKind::Key && kind != ItemKind::Modifier && kind != ItemKind::Pair;
+    return kind != ItemKind::Key && kind != ItemKind::Modifier && kind != ItemKind::Pair && !isClick(kind);
 }
 
 struct EditAction

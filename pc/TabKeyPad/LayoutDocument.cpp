@@ -10,7 +10,7 @@ using winrt::Windows::Data::Json::JsonValue;
 
 namespace
 {
-    constexpr const wchar_t* KIND_NAMES[] = { L"key", L"modifier", L"launch", L"page", L"pair", L"screenOff", L"url", L"script", L"keyboard", L"sleep" };
+    constexpr const wchar_t* KIND_NAMES[] = { L"key", L"modifier", L"launch", L"page", L"pair", L"screenOff", L"url", L"script", L"keyboard", L"sleep", L"leftClick", L"rightClick", L"middleClick" };
     constexpr const wchar_t* LONG_NAMES[] = { L"none", L"repeat", L"alternate" };
 
     EditAction readAction(const JsonObject& source)
@@ -131,7 +131,7 @@ namespace
         {
             text += L", \"keys\": " + quote(item.main.action.keys);
         }
-        else if (item.kind != ItemKind::ScreenOff && item.kind != ItemKind::Keyboard && item.kind != ItemKind::Sleep)
+        else if (item.kind != ItemKind::ScreenOff && item.kind != ItemKind::Keyboard && item.kind != ItemKind::Sleep && !isClick(item.kind))
         {
             text += L", \"target\": " + quote(item.target);
         }
@@ -442,6 +442,15 @@ bool LayoutDocument::setKind(int page, int id, ItemKind kind)
         if (kind == ItemKind::Sleep && item->main.label == L"新規")
         {
             item->main.label = L"スリープ";
+        }
+        if (isClick(kind))
+        {
+            // 左・右・中を選び直したときは、自動で付けた名前も合わせる
+            constexpr const wchar_t* LABELS[] = { L"左 クリック", L"右 クリック", L"中 クリック" };
+            if (item->main.label == L"新規" || std::find(std::begin(LABELS), std::end(LABELS), item->main.label) != std::end(LABELS))
+            {
+                item->main.label = LABELS[static_cast<int>(kind) - static_cast<int>(ItemKind::LeftClick)];
+            }
         }
         item->main.isLabelShown = canShowIcon(kind) && item->main.image.empty();
     }

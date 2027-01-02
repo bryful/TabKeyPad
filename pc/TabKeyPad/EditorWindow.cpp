@@ -643,7 +643,7 @@ void EditorWindow::showProperties()
         const bool isScript = item->kind == ItemKind::Script;
         visible[ROW_BACK] = true;
         visible[ROW_KIND] = true;
-        setCombo(rows_[ROW_KIND].control, { L"キー・ショートカット", L"修飾キー", L"アプリの切替・起動", L"ページ移動", L"UP/DOWN組（同時押しでクリック）", L"タブレットの画面を消す", L"URLをブラウザで開く", L"スクリプトを実行", L"フルキーボードを開く", L"タブレットをスリープさせる" }, static_cast<int>(item->kind));
+        setCombo(rows_[ROW_KIND].control, { L"キー・ショートカット", L"修飾キー", L"アプリの切替・起動", L"ページ移動", L"UP/DOWN組（同時押しでクリック）", L"タブレットの画面を消す", L"URLをブラウザで開く", L"スクリプトを実行", L"フルキーボードを開く", L"タブレットをスリープさせる", L"マウスの左クリック", L"マウスの右クリック", L"マウスの中クリック" }, static_cast<int>(item->kind));
         visible[ROW_PART] = isPair;
         setCombo(rows_[ROW_PART].control, { L"UP", L"DOWN", L"同時押し（クリック）" }, part_);
         visible[ROW_LABEL] = part != nullptr;

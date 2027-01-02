@@ -9,6 +9,7 @@
 #include <iostream>
 #include <iterator>
 #include <stdexcept>
+#include <tuple>
 
 namespace
 {
@@ -163,6 +164,18 @@ namespace
         engine.release(2, false, 30);
         check("待ち時間中に修飾キーを離す", events, L"+Shift +F1 -Shift -F1 ");
 
+        Button leftClick;
+        leftClick.binding.keys.push_back({ VK_LBUTTON });
+        tap(shift, 0);
+        engine.press(1, leftClick, nullptr, 100);
+        engine.tick(2000);
+        check("クリックは離すまで押し続ける", events, L"+Shift +LeftClick ");
+        engine.release(1, false, 2100);
+        check("クリックでも修飾キーは次の1打だけ", events, L"-LeftClick -Shift ");
+        engine.press(1, leftClick, nullptr, 0);
+        engine.releaseAll();
+        check("切断時にマウスのボタンも離す", events, L"+LeftClick -LeftClick ");
+
         engine.press(1, ctrl, nullptr, 0);
         engine.press(2, a, nullptr, 10);
         engine.press(3, up, &click, 20);
@@ -255,8 +268,23 @@ namespace
             && parseLayout(screen.toJson()).viewMessage.find("\"sleep\":true") != std::string::npos
             && parseLayout(screen.toJson()).viewMessage.find("\"sleepMinutes\":60") != std::string::npos);
 
+        const int click = screen.add(0, 5, 1);
+        for (const auto& [kind, label, vk] : { std::tuple{ ItemKind::LeftClick, L"左 クリック", VK_LBUTTON }, { ItemKind::RightClick, L"右 クリック", VK_RBUTTON }, { ItemKind::MiddleClick, L"中 クリック", VK_MBUTTON } })
+        {
+            const bool isSet = screen.setKind(0, click, kind) && screen.find(0, click)->main.label == label;
+            const Layout clickable = parseLayout(screen.toJson());
+            verify("マウスクリックのボタン", isSet && LayoutDocument::load(screen.toJson()).toJson() == screen.toJson()
+                && std::any_of(clickable.buttons.begin(), clickable.buttons.end(), [vk](const auto& item)
+                {
+                    const Button& button = item.second;
+                    return button.kind == ButtonKind::Key && button.binding.longPress == LongPress::None && button.binding.keys.size() == 1 && button.binding.keys[0].vk == vk;
+                }));
+        }
+        screen.find(0, click)->main.label = L"決定";
+        verify("付けた名前は変えない", screen.setKind(0, click, ItemKind::LeftClick) && screen.find(0, click)->main.label == L"決定");
+
         LayoutDocument icons = LayoutDocument::load(json);
-        for (const ItemKind kind : { ItemKind::ScreenOff, ItemKind::Page, ItemKind::Keyboard, ItemKind::Script, ItemKind::Sleep, ItemKind::Modifier })
+        for (const ItemKind kind : { ItemKind::ScreenOff, ItemKind::Page, ItemKind::Keyboard, ItemKind::Script, ItemKind::Sleep, ItemKind::Modifier, ItemKind::LeftClick })
         {
             icons.setKind(0, icons.add(0, static_cast<int>(kind), 1), kind);
         }

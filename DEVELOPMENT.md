@@ -92,6 +92,7 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 | `kind`の`url` | `target`のURLを既定のブラウザで開くボタン。`https://`は省略でき、読み込み時に補う |
 | `kind`の`script` | `target`の`.ps1`・`.bat`・`.cmd`を実行するボタン。`arguments`は引数、`window`は`hidden` (省略時)・`show`・`keep`。`pwsh.exe`がなければWindows PowerShellを使い、実行ポリシーは変更しない。`hidden`は終了コードが0以外のとき通知する |
 | `kind`の`keyboard` | フルキーボードを開くボタン。開閉はタブレット側だけで行う。キーの配置と割り当てはPC側の`FullKeyboard.cpp`が持ち、`layout`メッセージの`keyboard`で送る |
+| `kind`の`leftClick`・`rightClick`・`middleClick` | 今のカーソルの位置でクリックするボタン。`KeyEngine`ではマウスボタンの仮想キーを持つ通常のキーとして扱い、指を離すまで押し続ける。Windowsで左右を入れ替えている場合も、名前どおりの働きになる |
 | `fixedRow` | 上1列を全ページ共通にするか |
 | ページの`app` | そのページを自動表示する実行ファイル名。複数は`;`で区切る |
 | `target` | 起動先。実行ファイル名、フルパス、フォルダー、URL。`https://`だけなら既定のブラウザ |

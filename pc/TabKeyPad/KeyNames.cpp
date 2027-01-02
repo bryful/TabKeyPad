@@ -170,6 +170,24 @@ std::vector<WORD> resolveKeys(const std::vector<KeyStroke>& keys)
 bool sendKey(WORD vk, bool down)
 {
     INPUT input{};
+    if (vk == VK_LBUTTON || vk == VK_RBUTTON || vk == VK_MBUTTON)
+    {
+        input.type = INPUT_MOUSE;
+        if (vk == VK_MBUTTON)
+        {
+            input.mi.dwFlags = down ? MOUSEEVENTF_MIDDLEDOWN : MOUSEEVENTF_MIDDLEUP;
+        }
+        // SendInputは物理的なボタンを指すため、Windowsの設定で左右を入れ替えている場合は逆を送る
+        else if ((vk == VK_LBUTTON) != (GetSystemMetrics(SM_SWAPBUTTON) != 0))
+        {
+            input.mi.dwFlags = down ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP;
+        }
+        else
+        {
+            input.mi.dwFlags = down ? MOUSEEVENTF_RIGHTDOWN : MOUSEEVENTF_RIGHTUP;
+        }
+        return SendInput(1, &input, sizeof(input)) == 1;
+    }
     input.type = INPUT_KEYBOARD;
     input.ki.wVk = vk;
     const UINT scan = MapVirtualKeyW(vk, MAPVK_VK_TO_VSC);
@@ -211,6 +229,10 @@ std::wstring keyName(WORD vk)
     if (vk >= VK_NUMPAD0 && vk <= VK_NUMPAD9)
     {
         return L"Num" + std::to_wstring(vk - VK_NUMPAD0);
+    }
+    if (vk == VK_LBUTTON || vk == VK_RBUTTON || vk == VK_MBUTTON)
+    {
+        return vk == VK_LBUTTON ? L"LeftClick" : vk == VK_RBUTTON ? L"RightClick" : L"MiddleClick";
     }
     return L"VK" + std::to_wstring(vk);
 }

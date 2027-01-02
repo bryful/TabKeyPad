@@ -17,7 +17,7 @@ bool parseKeys(std::wstring_view text, std::vector<KeyStroke>& result);
 // 現在のキーボード配列に合わせて、押す順に並べた仮想キーへ変換する
 std::vector<WORD> resolveKeys(const std::vector<KeyStroke>& keys);
 
-// Windowsへキー入力を送る。失敗した場合はfalse
+// Windowsへキー入力を送る。マウスボタンの仮想キーなら、今のカーソルの位置でクリックする。失敗した場合はfalse
 bool sendKey(WORD vk, bool down);
 
 std::wstring keyName(WORD vk);
