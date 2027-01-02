@@ -93,9 +93,9 @@ namespace
         put(face, L"id", winrt::to_hstring(id));
         put(face, L"label", source.GetNamedString(L"label", L""));
         put(face, L"color", source.GetNamedString(L"color", L"#2b2b2e"));
-        // 画像の指定がないボタンには、アプリや機能のアイコンを出す。キーやクリックを送るボタンは文字だけにする
+        // 画像の指定がないボタンには、アプリや機能のアイコンを出す。キーを送るボタンは文字だけにする
         const winrt::hstring kind = source.GetNamedString(L"kind", L"");
-        const bool canShowIcon = !kind.empty() && kind != L"key" && kind != L"modifier" && clickButton(kind) == 0;
+        const bool canShowIcon = !kind.empty() && kind != L"key" && kind != L"modifier";
         const winrt::hstring image = source.GetNamedString(L"image", L"");
         const bool isIcon = image.empty() && canShowIcon && source.GetNamedBoolean(L"icon", true);
         if (!image.empty() || isIcon)

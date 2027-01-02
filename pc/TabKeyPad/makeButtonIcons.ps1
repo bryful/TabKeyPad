@@ -125,3 +125,36 @@ Save-Icon 'script' {
     $g.FillEllipse((New-Brush $ORANGE), 130, 138, 102, 102)
     Fill-Shape $g $WHITE 165, 162, 165, 216, 211, 189
 }
+
+# マウス。クリックするボタンだけ色を変える
+function Draw-Mouse($graphics, [string]$button)
+{
+    Fill-Round $graphics $SHADE 48 16 160 232 79
+    Fill-Round $graphics $LIGHT 48 8 160 232 79
+    if ($button -ne 'middle')
+    {
+        $path = [System.Drawing.Drawing2D.GraphicsPath]::new()
+        if ($button -eq 'left')
+        {
+            $path.AddArc(48, 8, 158, 158, 180, 90)
+            $path.AddLine(128, 8, 128, 112)
+            $path.AddLine(128, 112, 48, 112)
+        }
+        else
+        {
+            $path.AddArc(50, 8, 158, 158, 270, 90)
+            $path.AddLine(208, 112, 128, 112)
+            $path.AddLine(128, 112, 128, 8)
+        }
+        $path.CloseFigure()
+        $graphics.FillPath((New-Brush $ORANGE), $path)
+    }
+    $graphics.FillRectangle((New-Brush $DARK), 48, 107, 160, 10)
+    $graphics.FillRectangle((New-Brush $DARK), 123, 8, 10, 104)
+    Fill-Round $graphics $DARK 106 32 44 64 21
+    Fill-Round $graphics $(if ($button -eq 'middle') { $ORANGE } else { $SHADE }) 115 41 26 46 12
+}
+
+Save-Icon 'leftClick' { param($g) Draw-Mouse $g 'left' }
+Save-Icon 'rightClick' { param($g) Draw-Mouse $g 'right' }
+Save-Icon 'middleClick' { param($g) Draw-Mouse $g 'middle' }

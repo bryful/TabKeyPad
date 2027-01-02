@@ -28,7 +28,7 @@ constexpr bool isClick(ItemKind kind)
 // 画像がないときに、アイコンを自動で出せる種類か
 constexpr bool canShowIcon(ItemKind kind)
 {
-    return kind != ItemKind::Key && kind != ItemKind::Modifier && kind != ItemKind::Pair && !isClick(kind);
+    return kind != ItemKind::Key && kind != ItemKind::Modifier && kind != ItemKind::Pair;
 }
 
 struct EditAction

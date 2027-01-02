@@ -59,7 +59,7 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 
 アイコンを変える場合は、`pc\TabKeyPad\makeIcon.ps1`で`TabKeyPad.ico`を作り直す。タブレット側は`ic_launcher_foreground.xml`と`colors.xml`を同じ見た目に揃える。
 
-画面を消す・スリープ・ページ移動・フルキーボード・スクリプトのボタンに自動で出すアイコンは、`pc\TabKeyPad\makeButtonIcons.ps1`で`icons`フォルダーに作り直す。画像は`TabKeyPad.exe`に埋め込む。
+画面を消す・スリープ・ページ移動・フルキーボード・スクリプト・マウスクリックのボタンに自動で出すアイコンは、`pc\TabKeyPad\makeButtonIcons.ps1`で`icons`フォルダーに作り直す。画像は`TabKeyPad.exe`に埋め込む。
 
 ## 動作確認
 

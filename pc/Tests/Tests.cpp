@@ -284,16 +284,17 @@ namespace
         verify("付けた名前は変えない", screen.setKind(0, click, ItemKind::LeftClick) && screen.find(0, click)->main.label == L"決定");
 
         LayoutDocument icons = LayoutDocument::load(json);
-        for (const ItemKind kind : { ItemKind::ScreenOff, ItemKind::Page, ItemKind::Keyboard, ItemKind::Script, ItemKind::Sleep, ItemKind::Modifier, ItemKind::LeftClick })
+        int column = 0;
+        for (const ItemKind kind : { ItemKind::ScreenOff, ItemKind::Page, ItemKind::Keyboard, ItemKind::Script, ItemKind::Sleep, ItemKind::Modifier, ItemKind::LeftClick, ItemKind::RightClick, ItemKind::MiddleClick })
         {
-            icons.setKind(0, icons.add(0, static_cast<int>(kind), 1), kind);
+            icons.setKind(0, icons.add(0, column++, 1), kind);
         }
         std::wstring sources;
         for (const ImageRequest& image : parseLayout(icons.toJson()).images)
         {
             sources += image.isIcon && image.source.starts_with(BUILT_IN_ICON) ? image.source.substr(std::size(BUILT_IN_ICON) - 1) + L" " : L"";
         }
-        verify("内蔵アイコン", sources == L"screenOff page keyboard script sleep " && LayoutDocument::load(icons.toJson()).toJson() == icons.toJson());
+        verify("内蔵アイコン", sources == L"screenOff page keyboard script sleep leftClick rightClick middleClick " && LayoutDocument::load(icons.toJson()).toJson() == icons.toJson());
 
         const int free = document.add(0, 0, 1);
         verify("追加", free != 0 && document.add(0, 0, 1) == 0 && document.add(0, 12, 1) == 0);
