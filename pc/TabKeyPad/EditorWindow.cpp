@@ -1,7 +1,9 @@
 #include "EditorWindow.h"
 #include "AppSwitcher.h"
 #include "ScriptRunner.h"
+#include "ImageLibrary.h"
 #include "ImageLoader.h"
+#include "ImagePicker.h"
 #include "KeyNames.h"
 #include "resource.h"
 #include <commctrl.h>
@@ -154,19 +156,6 @@ namespace
             }
         }
         return last.empty() ? text : text + (text.empty() ? L"" : L"+") + last;
-    }
-
-    bool isImageFile(const std::filesystem::path& path)
-    {
-        const std::wstring extension = path.extension();
-        for (const wchar_t* name : { L".png", L".jpg", L".jpeg", L".bmp", L".gif", L".webp", L".ico", L".tif", L".tiff" })
-        {
-            if (isSameName(extension, name))
-            {
-                return true;
-            }
-        }
-        return false;
     }
 }
 
@@ -1275,7 +1264,7 @@ void EditorWindow::drawKey(Gdiplus::Graphics& graphics, const EditPart& part, co
         return;
     }
     const float labelHeight = part.isLabelShown ? LABEL_HEIGHT * u : 0;
-    if (isIcon)
+    if (isIcon || isCutout(part.image))
     {
         const float size = std::min(area.Width, area.Height - labelHeight) - ICON_MARGIN * 2 * u;
         graphics.DrawImage(bitmap, Gdiplus::RectF(area.X + (area.Width - size) / 2, area.Y + (area.Height - labelHeight - size) / 2, size, size));
@@ -1379,6 +1368,16 @@ Gdiplus::Bitmap* EditorWindow::image(const std::wstring& source, bool isIcon)
         // 文字の表示に切り替わるので、編集は続けられる
     }
     return result.get();
+}
+
+bool EditorWindow::isCutout(const std::wstring& source)
+{
+    const auto [found, isNew] = cutouts_.try_emplace(source, false);
+    if (isNew)
+    {
+        found->second = isCutoutImage(imageFolder_ / source);
+    }
+    return found->second;
 }
 
 void EditorWindow::addPage()
@@ -1550,16 +1549,14 @@ void EditorWindow::chooseColor()
 
 void EditorWindow::chooseImage()
 {
-    wchar_t file[1024]{};
-    OPENFILENAMEW dialog{ sizeof(dialog) };
-    dialog.hwndOwner = window_;
-    dialog.lpstrFilter = L"画像\0*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp;*.ico;*.tif;*.tiff\0すべてのファイル\0*.*\0";
-    dialog.lpstrFile = file;
-    dialog.nMaxFile = ARRAYSIZE(file);
-    dialog.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR;
-    if (GetOpenFileNameW(&dialog))
+    if (selectedPart() == nullptr)
     {
-        setImage(file);
+        return;
+    }
+    const std::wstring name = pickImage(instance_, window_, imageFolder_, selectedPart()->image);
+    if (!name.empty())
+    {
+        useImage(name);
     }
 }
 
@@ -1572,23 +1569,7 @@ void EditorWindow::setImage(const std::filesystem::path& path)
     }
     try
     {
-        loadImage(path); // 読めない画像は登録しない
-        // 元のファイルを動かしても表示できるよう、設定フォルダーへ複製する
-        std::filesystem::create_directories(imageFolder_);
-        std::filesystem::path name = path.filename();
-        if (!std::filesystem::equivalent(path.parent_path(), imageFolder_))
-        {
-            for (int number = 2; std::filesystem::exists(imageFolder_ / name); ++number)
-            {
-                name = path.stem().wstring() + L"-" + std::to_wstring(number) + path.extension().wstring();
-            }
-            std::filesystem::copy_file(path, imageFolder_ / name);
-        }
-        beginChange();
-        selectedPart()->image = name;
-        selectedPart()->isLabelShown = false;
-        endChange();
-        setHint(L"画像を設定しました。");
+        useImage(addToLibrary(imageFolder_, path));
     }
     catch (const winrt::hresult_error&)
     {
@@ -1598,6 +1579,19 @@ void EditorWindow::setImage(const std::filesystem::path& path)
     {
         setHint(path.filename().wstring() + L" を設定フォルダーへ複製できません。");
     }
+}
+
+void EditorWindow::useImage(const std::wstring& name)
+{
+    if (selectedPart() == nullptr || selectedPart()->image == name)
+    {
+        return;
+    }
+    beginChange();
+    selectedPart()->image = name;
+    selectedPart()->isLabelShown = false;
+    endChange();
+    setHint(L"画像を設定しました。");
 }
 
 void EditorWindow::setTarget(const std::filesystem::path& path)

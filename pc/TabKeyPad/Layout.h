@@ -1,5 +1,6 @@
 #pragma once
 #include "KeyNames.h"
+#include <filesystem>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -82,5 +83,6 @@ constexpr int DEFAULT_SOUND = 2; // ボタンを押したときのクリック�
 // 画像がないボタンに出すアイコン。kindは設定のJSONで使う種類の名前
 std::wstring iconSource(const std::wstring& kind, const std::wstring& target);
 
-// 設定のJSONを読み込む。不正な場合はstd::runtime_errorを投げる
-Layout parseLayout(const std::string& json);
+// 設定のJSONを読み込む。不正な場合はstd::runtime_errorを投げる。
+// imageFolderは画像の描き方を決めるために使う。空なら画像ファイルを調べない
+Layout parseLayout(const std::string& json, const std::filesystem::path& imageFolder = {});

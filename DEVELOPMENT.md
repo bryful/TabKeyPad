@@ -7,6 +7,7 @@
 | `pc/TabKeyPad` | Windows常駐アプリ (C++20 / Win32) |
 | `pc/Tests` | キー変換と設定読込のテスト |
 | `android` | タブレットアプリ (Kotlin、外部ライブラリなし、Android 8以降) |
+| `SampleIcons` | 配布物に添える、ユーザーが選んで使う画像 |
 | `mock` | 画面モック。見た目と動作の基準 |
 
 - タブレットは「どのボタンをどの指が押したか」だけを送り、キーの割り当てと判定はPC側の`KeyEngine`が持つ。
@@ -55,11 +56,11 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 - 版数は`android/app/build.gradle.kts`の`versionName`と`versionCode`で決める。更新のたびに`versionCode`を増やす。READMEのファイル名も合わせる。
 - APKは`gradlew.bat assembleRelease`で作る。署名鍵は`%USERPROFILE%\.tabkeypad-signing`の`tabkeypad.jks`と`keystore.properties` (`storeFile`、`keyAlias`、`password`) を使い、リポジトリには含めない。鍵をなくすと、同じアプリとして更新できなくなる。
 - 開発用 (debug) のAPKとは署名が違うため、入れ替えるときは先にアンインストールする。
-- コミット済みの内容を別のフォルダーへ取り出してビルドし、`TabKeyPad.exe`、`TabKeyPad.apk`、`LICENSE`、`THIRD-PARTY-NOTICES.txt`をzipにまとめる。
+- コミット済みの内容を別のフォルダーへ取り出してビルドし、`TabKeyPad.exe`、`TabKeyPad.apk`、`LICENSE`、`THIRD-PARTY-NOTICES.txt`、`SampleIcons`フォルダーをzipにまとめる。
 
 アイコンを変える場合は、`pc\TabKeyPad\makeIcon.ps1`で`TabKeyPad.ico`を作り直す。タブレット側は`ic_launcher_foreground.xml`と`colors.xml`を同じ見た目に揃える。
 
-画面を消す・スリープ・ページ移動・フルキーボード・スクリプト・マウスクリックのボタンに自動で出すアイコンは、`pc\TabKeyPad\makeButtonIcons.ps1`で`icons`フォルダーに作り直す。画像は`TabKeyPad.exe`に埋め込む。
+画面を消す・スリープ・ページ移動・フルキーボード・スクリプト・マウスクリックのボタンに自動で出すアイコンは、`pc\TabKeyPad\makeButtonIcons.ps1`で`icons`フォルダーに作り直す。画像は`TabKeyPad.exe`に埋め込む。同じスクリプトで`SampleIcons`の画像も作る。こちらは`TabKeyPad.exe`に埋め込まない。
 
 ## 動作確認
 
@@ -73,7 +74,7 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 - トレイメニューの「編集画面を開く」、または起動中に`TabKeyPad.exe`をもう一度実行すると開く。
 - `LayoutDocument`が編集データと配置の規則、`EditorWindow`が画面と操作を受け持つ。描画はGDI+、設定欄はWindows標準の部品を使う。
 - 保存時は`parseLayout`で検証し、直前の内容を`layout.bak.json`に残してから`layout.json`を置き換える。接続中のタブレットへはすぐに送り直す。
-- 選んだ画像は`images`へ複製する。使わなくなった画像は自動では消さない。
+- 画像は`images`へ複製し、ライブラリとして使い回す (`ImageLibrary`)。内容が同じ画像は複製せず、すでに重複しているものは選択画面 (`ImagePicker`) で1つだけ見せる。使わなくなった画像は自動では消さない。
 - 「押して登録」の間だけキーボードフックを使い、すべてのキーが離れるまで他のアプリへ渡さない。
 
 ## layout.jsonの主な項目
@@ -97,7 +98,7 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 | ページの`app` | そのページを自動表示する実行ファイル名。複数は`;`で区切る |
 | `target` | 起動先。実行ファイル名、フルパス、フォルダー、URL。`https://`だけなら既定のブラウザ |
 | `process` | 起動用と実際のウィンドウで実行ファイル名が違う場合に指定 (`wt.exe`など) |
-| `image` | 画像ファイル。相対パスは`%LOCALAPPDATA%\TabKeyPad\images`が基準 |
+| `image` | 画像ファイル。相対パスは`%LOCALAPPDATA%\TabKeyPad\images`が基準。1割以上が透明な画像は、PC側で正方形にそろえ、`layout`メッセージの`icon`を`true`にしてアイコンと同じ描き方にする。それ以外はボタンいっぱいに描く |
 | `showLabel` | 画像と一緒に文字を出すか |
 | `icon` | `false`にすると、アプリや機能のアイコンを自動表示しない |
 

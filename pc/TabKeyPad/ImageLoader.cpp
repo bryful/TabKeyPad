@@ -8,6 +8,7 @@
 #include <winrt/base.h>
 #include <algorithm>
 #include <memory>
+#include <vector>
 
 namespace
 {
@@ -47,28 +48,98 @@ namespace
         winrt::check_hresult(converter->Initialize(source, GUID_WICPixelFormat32bppBGRA, WICBitmapDitherTypeNone, nullptr, 0, WICBitmapPaletteTypeCustom));
         return converter;
     }
+
+    // 1画素4バイト(BGRA)の画像
+    struct Pixels
+    {
+        UINT width = 0;
+        UINT height = 0;
+        std::vector<BYTE> data;
+    };
+
+    // タブレット表示用の大きさに縮めて読み込む
+    Pixels readPixels(IWICImagingFactory* factory, const std::filesystem::path& path)
+    {
+        winrt::com_ptr<IWICBitmapDecoder> decoder;
+        winrt::check_hresult(factory->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand, decoder.put()));
+        winrt::com_ptr<IWICBitmapFrameDecode> frame;
+        winrt::check_hresult(decoder->GetFrame(0, frame.put()));
+        UINT width = 0;
+        UINT height = 0;
+        winrt::check_hresult(frame->GetSize(&width, &height));
+        winrt::com_ptr<IWICBitmapSource> source = frame;
+        if (const UINT longest = std::max(width, height); longest > MAX_IMAGE_SIZE)
+        {
+            const auto scale = [longest](UINT value) { return std::max(1u, static_cast<UINT>(static_cast<UINT64>(value) * MAX_IMAGE_SIZE / longest)); };
+            width = scale(width);
+            height = scale(height);
+            winrt::com_ptr<IWICBitmapScaler> scaler;
+            winrt::check_hresult(factory->CreateBitmapScaler(scaler.put()));
+            winrt::check_hresult(scaler->Initialize(frame.get(), width, height, WICBitmapInterpolationModeFant));
+            source = scaler;
+        }
+        Pixels pixels{ width, height, std::vector<BYTE>(static_cast<size_t>(width) * height * 4) };
+        winrt::check_hresult(convert(factory, source.get())->CopyPixels(nullptr, width * 4, static_cast<UINT>(pixels.data.size()), pixels.data.data()));
+        return pixels;
+    }
+
+    bool isCutout(const Pixels& pixels)
+    {
+        // 角を丸めただけの写真などは含めない
+        constexpr size_t MINIMUM_PERCENT = 10;
+        size_t count = 0;
+        for (size_t i = 3; i < pixels.data.size(); i += 4)
+        {
+            count += pixels.data[i] < 128 ? 1 : 0;
+        }
+        return count * 100 >= static_cast<size_t>(pixels.width) * pixels.height * MINIMUM_PERCENT;
+    }
+
+    Pixels makeSquare(Pixels pixels)
+    {
+        if (pixels.width == pixels.height)
+        {
+            return pixels;
+        }
+        const UINT size = std::max(pixels.width, pixels.height);
+        Pixels result{ size, size, std::vector<BYTE>(static_cast<size_t>(size) * size * 4) };
+        const size_t left = (size - pixels.width) / 2;
+        const size_t top = (size - pixels.height) / 2;
+        const size_t rowSize = static_cast<size_t>(pixels.width) * 4;
+        for (size_t y = 0; y < pixels.height; ++y)
+        {
+            std::copy_n(pixels.data.begin() + y * rowSize, rowSize, result.data.begin() + ((top + y) * size + left) * 4);
+        }
+        return result;
+    }
 }
 
 std::string loadImage(const std::filesystem::path& path)
 {
     const auto factory = winrt::create_instance<IWICImagingFactory>(CLSID_WICImagingFactory);
-    winrt::com_ptr<IWICBitmapDecoder> decoder;
-    winrt::check_hresult(factory->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand, decoder.put()));
-    winrt::com_ptr<IWICBitmapFrameDecode> frame;
-    winrt::check_hresult(decoder->GetFrame(0, frame.put()));
-    UINT width = 0;
-    UINT height = 0;
-    winrt::check_hresult(frame->GetSize(&width, &height));
-    const UINT longest = std::max(width, height);
-    if (longest <= MAX_IMAGE_SIZE)
+    Pixels pixels = readPixels(factory.get(), path);
+    if (isCutout(pixels))
     {
-        return encodePng(factory.get(), convert(factory.get(), frame.get()).get());
+        // アイコンは正方形の枠に描かれるため、縦横の比が変わらないよう透明な余白を足す
+        pixels = makeSquare(std::move(pixels));
     }
-    const auto scale = [longest](UINT value) { return std::max(1u, static_cast<UINT>(static_cast<UINT64>(value) * MAX_IMAGE_SIZE / longest)); };
-    winrt::com_ptr<IWICBitmapScaler> scaler;
-    winrt::check_hresult(factory->CreateBitmapScaler(scaler.put()));
-    winrt::check_hresult(scaler->Initialize(frame.get(), scale(width), scale(height), WICBitmapInterpolationModeFant));
-    return encodePng(factory.get(), convert(factory.get(), scaler.get()).get());
+    winrt::com_ptr<IWICBitmap> bitmap;
+    winrt::check_hresult(factory->CreateBitmapFromMemory(pixels.width, pixels.height, GUID_WICPixelFormat32bppBGRA,
+        pixels.width * 4, static_cast<UINT>(pixels.data.size()), pixels.data.data(), bitmap.put()));
+    return encodePng(factory.get(), bitmap.get());
+}
+
+bool isCutoutImage(const std::filesystem::path& path)
+{
+    try
+    {
+        const auto factory = winrt::create_instance<IWICImagingFactory>(CLSID_WICImagingFactory);
+        return isCutout(readPixels(factory.get(), path));
+    }
+    catch (const winrt::hresult_error&)
+    {
+        return false; // 読めないことは、loadImageを使う側で知らせる
+    }
 }
 
 std::string loadBuiltInIcon(const std::wstring& source)

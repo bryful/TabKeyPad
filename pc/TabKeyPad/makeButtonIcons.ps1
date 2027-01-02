@@ -1,5 +1,6 @@
 ﻿# 画像を付けていないボタンに出すアイコン(icons\*.png)を作る。配色はTabKeyPad.icoに合わせる
-param([string]$Output = (Join-Path $PSScriptRoot 'icons'))
+# 配布物に添える、ユーザーが選んで使う画像(SampleIcons\*.png)も作る
+param([string]$Output = (Join-Path $PSScriptRoot 'icons'), [string]$SampleOutput = (Join-Path $PSScriptRoot '..\..\SampleIcons'))
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
@@ -43,7 +44,7 @@ function Fill-Shape($graphics, [string]$color, [single[]]$values)
     $graphics.FillPolygon((New-Brush $color), [System.Drawing.PointF[]]$points)
 }
 
-function Save-Icon([string]$name, [scriptblock]$draw)
+function Save-Icon([string]$name, [scriptblock]$draw, [string]$folder = $Output)
 {
     $bitmap = [System.Drawing.Bitmap]::new(256, 256, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
@@ -51,11 +52,11 @@ function Save-Icon([string]$name, [scriptblock]$draw)
     $graphics.PixelOffsetMode = 'HighQuality'
     & $draw $graphics
     $graphics.Dispose()
-    $bitmap.Save((Join-Path $Output "$name.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+    $bitmap.Save((Join-Path $folder "$name.png"), [System.Drawing.Imaging.ImageFormat]::Png)
     $bitmap.Dispose()
 }
 
-New-Item -ItemType Directory -Force $Output | Out-Null
+New-Item -ItemType Directory -Force $Output, $SampleOutput | Out-Null
 
 # 画面の消えたタブレットと電源の印
 Save-Icon 'sleep' {
@@ -158,3 +159,84 @@ function Draw-Mouse($graphics, [string]$button)
 Save-Icon 'leftClick' { param($g) Draw-Mouse $g 'left' }
 Save-Icon 'rightClick' { param($g) Draw-Mouse $g 'right' }
 Save-Icon 'middleClick' { param($g) Draw-Mouse $g 'middle' }
+
+# ここからはユーザーが選ぶ画像。大きく見えすぎないよう、まわりに余白を残す
+
+# 重なった2枚の紙
+Save-Icon 'Copy' -folder $SampleOutput {
+    param($g)
+    Fill-Round $g $SHADE 98 36 112 140 16
+    Fill-Round $g $DARK 38 72 128 156 22
+    Fill-Round $g $LIGHT 46 80 112 140 16
+    $pen = New-Pen $BLUE 14
+    foreach ($y in 116, 150, 184)
+    {
+        $g.DrawLine($pen, 72, $y, $(if ($y -eq 184) { 108 } else { 132 }), $y)
+    }
+}
+
+# はさみ
+Save-Icon 'Cut' -folder $SampleOutput {
+    param($g)
+    $g.DrawLine((New-Pen $SHADE 22), 154, 160, 84, 46)
+    $g.DrawLine((New-Pen $DARK 34), 124, 124, 133, 109)
+    $g.DrawLine((New-Pen $LIGHT 22), 102, 160, 172, 46)
+    $pen = New-Pen $ORANGE 18
+    $g.DrawEllipse($pen, 54, 152, 56, 56)
+    $g.DrawEllipse($pen, 146, 152, 56, 56)
+    $g.FillEllipse((New-Brush $DARK), 120, 109, 16, 16)
+}
+
+# クリップボードと下向きの矢印
+Save-Icon 'Paste' -folder $SampleOutput {
+    param($g)
+    Fill-Round $g $BLUE 48 46 160 176 22
+    Fill-Round $g $LIGHT 66 68 124 136 10
+    Fill-Round $g $DARK 84 28 88 54 18
+    Fill-Round $g $SHADE 92 36 72 38 12
+    $pen = New-Pen $ORANGE 20
+    $g.DrawLine($pen, 128, 104, 128, 178)
+    $g.DrawLines($pen, [System.Drawing.PointF[]]@([System.Drawing.PointF]::new(98, 150), [System.Drawing.PointF]::new(128, 180), [System.Drawing.PointF]::new(158, 150)))
+}
+
+# 点線の枠と、選択された行
+Save-Icon 'SelectAll' -folder $SampleOutput {
+    param($g)
+    $pen = [System.Drawing.Pen]::new([System.Drawing.ColorTranslator]::FromHtml($LIGHT), 14)
+    # 1辺が線の太さの12倍なので、四隅がどれも線の途中になる
+    $pen.DashPattern = [single[]](2, 1)
+    $pen.DashOffset = 1
+    $g.DrawRectangle($pen, 44, 44, 168, 168)
+    # 点線では角がつながらないことがあるため、四隅を埋める
+    foreach ($x in 37, 205)
+    {
+        foreach ($y in 37, 205)
+        {
+            $g.FillRectangle((New-Brush $LIGHT), $x, $y, 14, 14)
+        }
+    }
+    foreach ($y in 74, 115, 156)
+    {
+        Fill-Round $g $BLUE 72 $y $(if ($y -eq 156) { 72 } else { 112 }) 26 8
+    }
+}
+
+# 折り返す矢印。Redoは左右を逆にする
+function Draw-Turn($graphics, [string]$color)
+{
+    $path = [System.Drawing.Drawing2D.GraphicsPath]::new()
+    $path.AddLine(58, 96, 152, 96)
+    $path.AddArc(104, 96, 96, 96, 270, 180)
+    $path.AddLine(152, 192, 94, 192)
+    $pen = New-Pen $color 26
+    $graphics.DrawPath($pen, $path)
+    $graphics.DrawLines($pen, [System.Drawing.PointF[]]@([System.Drawing.PointF]::new(102, 52), [System.Drawing.PointF]::new(58, 96), [System.Drawing.PointF]::new(102, 140)))
+}
+
+Save-Icon 'Undo' -folder $SampleOutput { param($g) Draw-Turn $g $ORANGE }
+Save-Icon 'Redo' -folder $SampleOutput {
+    param($g)
+    $g.TranslateTransform(256, 0)
+    $g.ScaleTransform(-1, 1)
+    Draw-Turn $g $BLUE
+}

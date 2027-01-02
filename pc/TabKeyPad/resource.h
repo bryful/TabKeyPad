@@ -1,3 +1,6 @@
 #pragma once
 #define IDR_DEFAULT_LAYOUT 101
 #define IDI_APP 102
+#define IDD_IMAGE_PICKER 103
+#define IDC_IMAGE_LIST 1001
+#define IDC_ADD_IMAGE 1002

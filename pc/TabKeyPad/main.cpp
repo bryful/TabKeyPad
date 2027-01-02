@@ -194,7 +194,7 @@ namespace
             }
             try
             {
-                layout_ = parseLayout(readFile(layoutPath));
+                layout_ = parseLayout(readFile(layoutPath), folder_ / L"images");
             }
             catch (const std::runtime_error& error)
             {
@@ -442,7 +442,7 @@ namespace
     private:
         void saveLayout(const std::string& json)
         {
-            Layout layout = parseLayout(json); // 誤りがあれば、何も変えずに例外で戻る
+            Layout layout = parseLayout(json, folder_ / L"images"); // 誤りがあれば、何も変えずに例外で戻る
             const auto path = folder_ / L"layout.json";
             const auto temporary = folder_ / L"layout.json.tmp";
             writeFile(temporary, json);

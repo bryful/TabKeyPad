@@ -1,6 +1,7 @@
 #include "Layout.h"
 #include "AppSwitcher.h"
 #include "FullKeyboard.h"
+#include "ImageLoader.h"
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Data.Json.h>
 #include <algorithm>
@@ -87,7 +88,7 @@ namespace
         return index;
     }
 
-    JsonObject makeFace(const JsonObject& source, const std::string& id, Layout& layout)
+    JsonObject makeFace(const JsonObject& source, const std::string& id, Layout& layout, const std::filesystem::path& imageFolder)
     {
         JsonObject face;
         put(face, L"id", winrt::to_hstring(id));
@@ -101,13 +102,13 @@ namespace
         if (!image.empty() || isIcon)
         {
             put(face, L"image", addImage(layout, isIcon ? winrt::hstring(iconSource(std::wstring(kind), std::wstring(source.GetNamedString(L"target", L"")))) : image, isIcon));
-            face.SetNamedValue(L"icon", JsonValue::CreateBooleanValue(isIcon));
+            face.SetNamedValue(L"icon", JsonValue::CreateBooleanValue(isIcon || (!imageFolder.empty() && isCutoutImage(imageFolder / std::wstring_view(image)))));
             face.SetNamedValue(L"showLabel", JsonValue::CreateBooleanValue(source.GetNamedBoolean(L"showLabel", isIcon)));
         }
         return face;
     }
 
-    JsonArray readButtons(const JsonArray& source, const std::string& prefix, Layout& layout)
+    JsonArray readButtons(const JsonArray& source, const std::string& prefix, Layout& layout, const std::filesystem::path& imageFolder)
     {
         JsonArray view;
         int number = 0;
@@ -131,7 +132,7 @@ namespace
                     button.binding = readBinding(part);
                     button.pairIndex = pairIndex;
                     layout.buttons[partId] = std::move(button);
-                    parts.Append(makeFace(part, partId, layout));
+                    parts.Append(makeFace(part, partId, layout, imageFolder));
                 }
                 cell.SetNamedValue(L"parts", parts);
                 cell.SetNamedValue(L"vertical", JsonValue::CreateBooleanValue(item.GetNamedBoolean(L"vertical", false)));
@@ -139,7 +140,7 @@ namespace
             else
             {
                 Button button;
-                cell = makeFace(item, id, layout);
+                cell = makeFace(item, id, layout, imageFolder);
                 if (kind == L"key")
                 {
                     button.binding = readBinding(item);
@@ -219,7 +220,7 @@ std::wstring iconSource(const std::wstring& kind, const std::wstring& target)
     return kind == L"launch" ? target : kind == L"url" ? BROWSER : BUILT_IN_ICON + kind;
 }
 
-Layout parseLayout(const std::string& json)
+Layout parseLayout(const std::string& json, const std::filesystem::path& imageFolder)
 {
     try
     {
@@ -231,7 +232,7 @@ Layout parseLayout(const std::string& json)
         put(view, L"columns", getInteger(root, L"columns", 1, MAX_CELLS));
         put(view, L"rows", getInteger(root, L"rows", 1, MAX_CELLS));
         view.SetNamedValue(L"fixedRow", JsonValue::CreateBooleanValue(root.GetNamedBoolean(L"fixedRow", true)));
-        view.SetNamedValue(L"fixed", readButtons(root.GetNamedArray(L"fixed"), "f", layout));
+        view.SetNamedValue(L"fixed", readButtons(root.GetNamedArray(L"fixed"), "f", layout, imageFolder));
         put(view, L"dimMinutes", root.HasKey(L"dimMinutes") ? getInteger(root, L"dimMinutes", 0, 1440) : DEFAULT_DIM_MINUTES);
         put(view, L"offMinutes", root.HasKey(L"offMinutes") ? getInteger(root, L"offMinutes", 0, 1440) : DEFAULT_OFF_MINUTES);
         put(view, L"sleepMinutes", root.HasKey(L"sleepMinutes") ? getInteger(root, L"sleepMinutes", 0, 1440) : DEFAULT_SLEEP_MINUTES);
@@ -249,7 +250,7 @@ Layout parseLayout(const std::string& json)
             layout.pageApps.emplace_back(page.GetNamedString(L"app", L""));
             JsonObject pageView;
             put(pageView, L"name", name);
-            pageView.SetNamedValue(L"buttons", readButtons(page.GetNamedArray(L"buttons"), prefix, layout));
+            pageView.SetNamedValue(L"buttons", readButtons(page.GetNamedArray(L"buttons"), prefix, layout, imageFolder));
             pages.Append(pageView);
         }
         if (layout.pageNames.empty())

@@ -63,6 +63,7 @@
     <ClCompile Include="..\TabKeyPad\Layout.cpp" />
     <ClCompile Include="..\TabKeyPad\LayoutDocument.cpp" />
     <ClCompile Include="..\TabKeyPad\AppSwitcher.cpp" />
+    <ClCompile Include="..\TabKeyPad\ImageLibrary.cpp" />
     <ClCompile Include="..\TabKeyPad\ImageLoader.cpp" />
     <ClCompile Include="..\TabKeyPad\ScriptRunner.cpp" />
     <ClCompile Include="..\TabKeyPad\FullKeyboard.cpp" />

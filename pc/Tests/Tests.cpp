@@ -1,4 +1,5 @@
 #include "../TabKeyPad/AppSwitcher.h"
+#include "../TabKeyPad/ImageLibrary.h"
 #include "../TabKeyPad/ImageLoader.h"
 #include "../TabKeyPad/KeyEngine.h"
 #include "../TabKeyPad/LayoutDocument.h"
@@ -432,6 +433,74 @@ namespace
         SetForegroundWindow(before);
     }
 
+    void testImages(const std::filesystem::path& folder)
+    {
+        const auto viewOf = [&folder](const char* name)
+        {
+            return parseLayout(R"({"cell":96,"columns":12,"rows":7,"fixed":[],"pages":[{"name":"a","buttons":[{"x":0,"y":1,"w":1,"h":1,"kind":"key","keys":"A","label":"a","image":")"
+                + std::string(name) + "\"}]}]}", folder).viewMessage;
+        };
+        check("背景が透明な画像はアイコンとして描く", isCutoutImage(folder / L"Copy.png") && viewOf("Copy.png").find("\"icon\":true") != std::string::npos ? L"ok" : L"ng", L"ok");
+
+        // 背景が不透明な横長の画像と、透明な横長の画像
+        const auto write = [](const std::filesystem::path& path, char alpha)
+        {
+            std::string data("BM\0\0\0\0\0\0\0\0\x7a\0\0\0\x6c\0\0\0\x04\0\0\0\x02\0\0\0\x01\0\x20\0\x03\0\0\0", 34);
+            data.resize(54);
+            data += std::string("\0\0\xff\0\0\xff\0\0\xff\0\0\0\0\0\0\xff", 16);
+            data.resize(122);
+            for (int i = 0; i < 8; ++i)
+            {
+                data += { 1, 2, 3, i == 0 ? '\xff' : alpha };
+            }
+            std::ofstream(path, std::ios::binary).write(data.data(), static_cast<std::streamsize>(data.size()));
+        };
+        const auto widthAndHeight = [](const std::string& png) { return png.substr(16, 8); };
+        const auto temporary = std::filesystem::temp_directory_path() / L"TabKeyPadTests.bmp";
+        write(temporary, '\xff');
+        check("写真はボタンいっぱいに描く", !isCutoutImage(temporary) && widthAndHeight(loadImage(temporary)) == std::string("\0\0\0\x04\0\0\0\x02", 8) ? L"ok" : L"ng", L"ok");
+        write(temporary, '\0');
+        check("透明な画像は正方形にそろえる", isCutoutImage(temporary) && widthAndHeight(loadImage(temporary)) == std::string("\0\0\0\x04\0\0\0\x04", 8) ? L"ok" : L"ng", L"ok");
+        std::filesystem::remove(temporary);
+        check("読めない画像", isCutoutImage(temporary) ? L"ng" : L"ok", L"ok");
+    }
+
+    void testLibrary(const std::filesystem::path& samples)
+    {
+        const auto root = std::filesystem::temp_directory_path() / L"TabKeyPadTests.library";
+        const auto folder = root / L"images";
+        const auto other = root / L"other";
+        std::filesystem::remove_all(root);
+        check("ライブラリがまだない", listImages(folder).empty() ? L"ok" : L"ng", L"ok");
+        std::filesystem::create_directories(other);
+        const std::wstring first = addToLibrary(folder, samples / L"Copy.png");
+        check("同じ画像は複製しない", first + L" " + addToLibrary(folder, samples / L"Copy.png") + L" " + addToLibrary(folder, folder / L"Copy.png"), L"Copy.png Copy.png Copy.png");
+        std::filesystem::copy_file(samples / L"Copy.png", other / L"別名.png");
+        check("名前が違っても内容が同じなら複製しない", addToLibrary(folder, other / L"別名.png"), L"Copy.png");
+        std::filesystem::copy_file(samples / L"Cut.png", other / L"Copy.png");
+        check("同じ名前で内容が違う画像", addToLibrary(folder, other / L"Copy.png"), L"Copy-2.png");
+        std::filesystem::copy_file(folder / L"Copy.png", folder / L"Copy-3.png");
+        std::ofstream(folder / L"memo.txt") << "a";
+        std::wstring names;
+        for (const std::wstring& name : listImages(folder))
+        {
+            names += name + L" ";
+        }
+        check("重複は一覧で1つにまとめる", names, L"Copy.png Copy-2.png ");
+        std::ofstream(other / L"broken.png") << "a";
+        bool isRejected = false;
+        try
+        {
+            addToLibrary(folder, other / L"broken.png");
+        }
+        catch (const winrt::hresult_error&)
+        {
+            isRejected = !std::filesystem::exists(folder / L"broken.png");
+        }
+        check("読めない画像は登録しない", isRejected ? L"ok" : L"ng", L"ok");
+        std::filesystem::remove_all(root);
+    }
+
     void testLayout(const wchar_t* path)
     {
         std::ifstream file(path, std::ios::binary);
@@ -440,6 +509,9 @@ namespace
         check("初期レイアウト", layout.pageNames.size() == 5 && layout.buttons.contains("p0b4u") && layout.viewMessage.find('\n') == std::string::npos ? L"ok" : L"ng", L"ok");
         check("画像とページの設定", layout.images.size() == 10 && layout.isAutoPage && layout.pageApps[1] == L"afterfx.exe" ? L"ok" : L"ng", L"ok");
         testDocument(json);
+        const auto samples = std::filesystem::absolute(path).parent_path() / L"..\\..\\SampleIcons";
+        testImages(samples);
+        testLibrary(samples);
         testKeyboard(layout);
         testScripts();
         testApps(layout);

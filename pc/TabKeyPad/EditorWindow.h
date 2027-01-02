@@ -81,6 +81,7 @@ private:
     void drawKey(Gdiplus::Graphics& graphics, const EditPart& part, const Gdiplus::RectF& area, const EditItem& item);
     void drawText(Gdiplus::Graphics& graphics, const std::wstring& text, const Gdiplus::RectF& area, float size, unsigned color);
     Gdiplus::Bitmap* image(const std::wstring& source, bool isIcon);
+    bool isCutout(const std::wstring& source);
     float unit() const;
     bool cellAt(POINT point, int& x, int& y) const;
     int partAt(const EditItem& item, POINT point) const;
@@ -95,6 +96,7 @@ private:
     void chooseColor();
     void chooseImage();
     void setImage(const std::filesystem::path& path);
+    void useImage(const std::wstring& name);
     void setTarget(const std::filesystem::path& path);
     void startRecording(int editId, HWND button);
     void stopRecording();
@@ -116,6 +118,7 @@ private:
     std::vector<LayoutDocument> redo_;
     std::unique_ptr<EditItem> copied_;
     std::map<std::pair<std::wstring, bool>, std::unique_ptr<Gdiplus::Bitmap>> images_;
+    std::map<std::wstring, bool> cutouts_; // 背景が透明な画像か。描画のたびに調べないよう覚えておく
 
     HWND window_ = nullptr;
     HWND canvas_ = nullptr;

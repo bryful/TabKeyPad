@@ -53,7 +53,7 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>WindowsApp.lib;Ws2_32.lib;Bcrypt.lib;Crypt32.lib;Comctl32.lib;Dwmapi.lib;Gdiplus.lib;Shlwapi.lib;Version.lib;Windowscodecs.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>WindowsApp.lib;Ws2_32.lib;Bcrypt.lib;Crypt32.lib;Comctl32.lib;Dwmapi.lib;Gdiplus.lib;Shlwapi.lib;Uxtheme.lib;Version.lib;Windowscodecs.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <Manifest>
       <EnableDpiAwareness>PerMonitorHighDPIAware</EnableDpiAwareness>
@@ -73,7 +73,9 @@
     <ClCompile Include="AppSwitcher.cpp" />
     <ClCompile Include="EditorWindow.cpp" />
     <ClCompile Include="FullKeyboard.cpp" />
+    <ClCompile Include="ImageLibrary.cpp" />
     <ClCompile Include="ImageLoader.cpp" />
+    <ClCompile Include="ImagePicker.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="ScriptRunner.cpp" />
     <ClCompile Include="Server.cpp" />
@@ -87,7 +89,9 @@
     <ClInclude Include="AppSwitcher.h" />
     <ClInclude Include="EditorWindow.h" />
     <ClInclude Include="FullKeyboard.h" />
+    <ClInclude Include="ImageLibrary.h" />
     <ClInclude Include="ImageLoader.h" />
+    <ClInclude Include="ImagePicker.h" />
     <ClInclude Include="KeyEngine.h" />
     <ClInclude Include="KeyNames.h" />
     <ClInclude Include="Layout.h" />
